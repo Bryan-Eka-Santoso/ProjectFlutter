@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import '../data/dummy_data.dart';
+import '../screens/account/edit_account_screen.dart';
+import '../screens/account/settings_screen.dart';
+import '../screens/auth/login_screen.dart';
+import '../screens/auth/onboarding_screen.dart';
+import '../screens/auth/otp_screen.dart';
+import '../screens/auth/register_screen.dart';
+import '../screens/auth/splash_screen.dart';
+import '../screens/donation/donation_checkout_screen.dart';
+import '../screens/donation/donation_detail_screen.dart';
+import '../screens/donation/donation_transparency_screens.dart';
+import '../screens/donation/payment_success_screen.dart';
+import '../screens/donation/qris_payment_screen.dart';
+import '../screens/home/nearby_screen.dart';
+import '../screens/home/notification_screen.dart';
+import '../screens/main_navigation.dart';
+import '../screens/messages/chat_detail_screen.dart';
+import '../screens/orphanage/create_post_screen.dart';
+import '../screens/orphanage/orphanage_need_detail_screen.dart';
+import '../screens/orphanage/orphanage_profile_screen.dart';
+
+/// Pusat navigasi (routing) aplikasi Bantu Kita.
+///
+/// Alur Utama:
+/// /splash -> /onboarding -> /login <-> /register -> /otp -> /main
+///
+/// Dari /main (Bottom Navigation: Beranda, Donasi, Dampak, Pesan, Akun):
+/// - Donasi: /donation-detail -> /donation-checkout -> /qris-payment -> /payment-success
+/// - Transparansi: /fund-usage -> /fund-disbursement, /activity-report, /donor-history, /prayers
+/// - Panti & Sekitar: /nearby, /orphanage-profile, /orphanage-need, /create-post
+/// - Pesan & Notifikasi: /chat-detail, /notifications
+/// - Akun: /edit-account, /settings
+class AppRoutes {
+  static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case '/splash':
+        return MaterialPageRoute(builder: (_) => const SplashScreen());
+      case '/onboarding':
+        return MaterialPageRoute(builder: (_) => const OnboardingScreen());
+      case '/login':
+        return MaterialPageRoute(builder: (_) => const LoginScreen());
+      case '/register':
+        return MaterialPageRoute(builder: (_) => const RegisterScreen());
+      case '/otp':
+        final destination =
+            (settings.arguments as String?) ?? DummyData.userEmail;
+        return MaterialPageRoute(
+          builder: (_) => OtpVerificationScreen(destination: destination),
+        );
+      case '/main':
+        return MaterialPageRoute(builder: (_) => const MainNavigation());
+      case '/nearby':
+        return MaterialPageRoute(builder: (_) => const NearbyScreen());
+      case '/notifications':
+        return MaterialPageRoute(builder: (_) => const NotificationScreen());
+      case '/donation-detail':
+        final campaign =
+            (settings.arguments as DonationCampaign?) ??
+            DummyData.campaigns.first;
+        return MaterialPageRoute(
+          builder: (_) => DonationDetailScreen(campaign: campaign),
+        );
+      case '/fund-usage':
+        final campaign =
+            (settings.arguments as DonationCampaign?) ??
+            DummyData.campaigns.first;
+        return MaterialPageRoute(
+          builder: (_) => FundUsageScreen(campaign: campaign),
+        );
+      case '/fund-disbursement':
+        final campaign =
+            (settings.arguments as DonationCampaign?) ??
+            DummyData.campaigns.first;
+        return MaterialPageRoute(
+          builder: (_) => FundDisbursementScreen(campaign: campaign),
+        );
+      case '/activity-report':
+        final campaign =
+            (settings.arguments as DonationCampaign?) ??
+            DummyData.campaigns.first;
+        return MaterialPageRoute(
+          builder: (_) => ActivityReportScreen(campaign: campaign),
+        );
+      case '/donor-history':
+        final campaign =
+            (settings.arguments as DonationCampaign?) ??
+            DummyData.campaigns.first;
+        return MaterialPageRoute(
+          builder: (_) => DonorHistoryScreen(campaign: campaign),
+        );
+      case '/prayers':
+        final campaign =
+            (settings.arguments as DonationCampaign?) ??
+            DummyData.campaigns.first;
+        return MaterialPageRoute(
+          builder: (_) => PrayersScreen(campaign: campaign),
+        );
+      case '/donation-checkout':
+        final campaign =
+            (settings.arguments as DonationCampaign?) ??
+            DummyData.campaigns.first;
+        return MaterialPageRoute(
+          builder: (_) => DonationCheckoutScreen(campaign: campaign),
+        );
+      case '/qris-payment':
+        final args =
+            settings.arguments as ({DonationCampaign campaign, int amount})?;
+        return MaterialPageRoute(
+          builder: (_) => QrisPaymentScreen(
+            campaign: args?.campaign ?? DummyData.campaigns.first,
+            amount: args?.amount ?? 100000,
+          ),
+        );
+      case '/payment-success':
+        final args =
+            settings.arguments as ({DonationCampaign campaign, int amount})?;
+        return MaterialPageRoute(
+          builder: (_) => PaymentSuccessScreen(
+            campaign: args?.campaign ?? DummyData.campaigns.first,
+            amount: args?.amount ?? 100000,
+          ),
+        );
+      case '/orphanage-profile':
+        return MaterialPageRoute(
+          builder: (_) => const OrphanageProfileScreen(),
+        );
+      case '/orphanage-need':
+        final need =
+            (settings.arguments as OrphanageNeed?) ??
+            DummyData.orphanageNeeds.first;
+        return MaterialPageRoute(
+          builder: (_) => OrphanageNeedDetailScreen(need: need),
+        );
+      case '/create-post':
+        return MaterialPageRoute(builder: (_) => const CreatePostScreen());
+      case '/chat-detail':
+        final thread =
+            (settings.arguments as ChatThread?) ?? DummyData.directChats.first;
+        return MaterialPageRoute(
+          builder: (_) => ChatDetailScreen(thread: thread),
+        );
+      case '/edit-account':
+        return MaterialPageRoute(builder: (_) => const EditAccountScreen());
+      case '/settings':
+        return MaterialPageRoute(builder: (_) => const SettingsScreen());
+      default:
+        return MaterialPageRoute(builder: (_) => const SplashScreen());
+    }
+  }
+}
