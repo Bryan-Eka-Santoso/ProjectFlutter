@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../data/dummy_data.dart';
 import '../screens/account/edit_account_screen.dart';
@@ -44,7 +45,9 @@ class AppRoutes {
         return MaterialPageRoute(builder: (_) => const RegisterScreen());
       case '/otp':
         final destination =
-            (settings.arguments as String?) ?? DummyData.userEmail;
+            (settings.arguments as String?) ??
+            FirebaseAuth.instance.currentUser?.email ??
+            '';
         return MaterialPageRoute(
           builder: (_) => OtpVerificationScreen(destination: destination),
         );

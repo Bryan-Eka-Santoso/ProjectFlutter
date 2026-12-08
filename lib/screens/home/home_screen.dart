@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../data/dummy_data.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -58,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Text(
-                      'Halo, ${DummyData.userName.split(' ').first}!',
+                      'Halo, ${context.watch<AuthProvider>().user?.firstName ?? ''}!',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,

@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Aturan keamanan Firestore Bantu Kita.
+// Pemilik file: Vincent. Anggota lain menambahkan aturan koleksinya
+// di bagian bawah lewat Pull Request.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Data pribadi akun (NIK, email, nomor HP, pengaturan, saldo).
+    // Hanya bisa dibaca dan diubah oleh pemilik akun.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.role in ['donor', 'orphanage']
+        && request.resource.data.walletBalance == 0;
+      allow update: if isOwner(uid)
+        && request.resource.data.role in ['donor', 'orphanage']
+        && !changedKeys().hasAny(['email', 'walletBalance', 'createdAt']);
+      allow delete: if false;
+    }
+
+    // Profil publik (nama, foto, role): dipakai chat, riwayat donatur, dll.
+    // Semua user login boleh membaca, hanya pemilik yang boleh menulis.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.role in ['donor', 'orphanage'];
+      allow delete: if false;
+    }
+
+    // SEMENTARA (masa development): koleksi lain bisa dibaca/ditulis
+    // oleh user yang sudah login. Tiap pemilik koleksi mengganti blok ini
+    // dengan aturan koleksinya sendiri paling lambat Fase 3 (18 Des).
+    match /{collection}/{docId=**} {
+      allow read, write: if signedIn()
+        && !(collection in ['users', 'profiles']);
+    }
+  }
+}

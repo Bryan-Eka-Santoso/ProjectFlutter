@@ -1,0 +1,26 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "bantukita-mmp2026",
+          "appId": "1:1082179190483:android:04f52c086cff94d6aade26",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "bantukita-mmp2026",
+          "configurations": {
+            "android": "1:1082179190483:android:04f52c086cff94d6aade26",
+            "ios": "1:1082179190483:ios:e95971381df54dadaade26"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

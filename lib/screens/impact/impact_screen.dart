@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../data/dummy_data.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 
 /// Menggantikan DAMPAK.
@@ -32,7 +33,7 @@ class _ImpactScreenState extends State<ImpactScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Halo, ${DummyData.userName}!',
+                  'Halo, ${context.watch<AuthProvider>().user?.name ?? ''}!',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
