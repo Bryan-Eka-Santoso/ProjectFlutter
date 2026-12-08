@@ -1,20 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../models/app_user.dart';
+import '../../providers/auth_provider.dart';
 
 /// Menggantikan PENGATURAN, CHANGEEN, dan CHANGEINDO.
-class SettingsScreen extends StatefulWidget {
+///
+/// Pengaturan disimpan di `users/{uid}.settings`, jadi ikut terbawa
+/// saat user login di HP lain.
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
+  static const _languages = {'id': 'Indonesia', 'en': 'English'};
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  String _language = 'Indonesia';
-  bool _darkMode = false;
-  bool _defaultAnonymous = false;
+  Future<void> _save(BuildContext context, UserSettings settings) async {
+    try {
+      await context.read<AuthProvider>().updateSettings(settings);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AuthProvider>().user;
+    final settings = user?.settings ?? const UserSettings();
+    final enabled = user != null;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
       body: ListView(
@@ -24,9 +38,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               children: [
                 ListTile(
+                  enabled: enabled,
                   leading: const Icon(Icons.language_rounded),
                   title: const Text('Bahasa Aplikasi'),
-                  subtitle: Text(_language),
+                  subtitle: Text(_languages[settings.language] ?? 'Indonesia'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
                     final selected = await showModalBottomSheet<String>(
@@ -35,26 +50,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            ListTile(
-                              title: const Text('Indonesia'),
-                              trailing: _language == 'Indonesia'
-                                  ? const Icon(Icons.check_rounded)
-                                  : null,
-                              onTap: () => Navigator.pop(ctx, 'Indonesia'),
-                            ),
-                            ListTile(
-                              title: const Text('English'),
-                              trailing: _language == 'English'
-                                  ? const Icon(Icons.check_rounded)
-                                  : null,
-                              onTap: () => Navigator.pop(ctx, 'English'),
-                            ),
+                            for (final entry in _languages.entries)
+                              ListTile(
+                                title: Text(entry.value),
+                                trailing: settings.language == entry.key
+                                    ? const Icon(Icons.check_rounded)
+                                    : null,
+                                onTap: () => Navigator.pop(ctx, entry.key),
+                              ),
                           ],
                         ),
                       ),
                     );
-                    if (selected != null) {
-                      setState(() => _language = selected);
+                    if (selected != null && context.mounted) {
+                      await _save(
+                        context,
+                        settings.copyWith(language: selected),
+                      );
                     }
                   },
                 ),
@@ -62,17 +74,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SwitchListTile(
                   secondary: const Icon(Icons.dark_mode_outlined),
                   title: const Text('Mode Gelap'),
-                  subtitle: Text(_darkMode ? 'Gelap' : 'Terang'),
-                  value: _darkMode,
-                  onChanged: (v) => setState(() => _darkMode = v),
+                  subtitle: Text(settings.darkMode ? 'Gelap' : 'Terang'),
+                  value: settings.darkMode,
+                  onChanged: enabled
+                      ? (v) => _save(context, settings.copyWith(darkMode: v))
+                      : null,
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
                   secondary: const Icon(Icons.visibility_off_outlined),
                   title: const Text('Donasi sebagai Anonim'),
                   subtitle: const Text('Sembunyikan nama secara default'),
-                  value: _defaultAnonymous,
-                  onChanged: (v) => setState(() => _defaultAnonymous = v),
+                  value: settings.anonDefault,
+                  onChanged: enabled
+                      ? (v) => _save(context, settings.copyWith(anonDefault: v))
+                      : null,
                 ),
               ],
             ),

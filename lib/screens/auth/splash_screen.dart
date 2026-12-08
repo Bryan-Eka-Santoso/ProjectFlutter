@@ -1,5 +1,7 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/app_prefs.dart';
 import '../../theme/app_theme.dart';
 
 /// Menggantikan SPLASHSCREEN1, SPLASHSCREEN2, SPLASHSCREEN3.
@@ -11,21 +13,33 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  Timer? _timer;
-
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      Navigator.pushReplacementNamed(context, '/onboarding');
-    });
+    _decideNextRoute();
   }
 
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
+  /// Tunggu minimal 2 detik dan status login, lalu arahkan ke layar yang tepat.
+  Future<void> _decideNextRoute() async {
+    final auth = context.read<AuthProvider>();
+    final prefs = context.read<AppPrefs>();
+    await Future.wait([
+      Future<void>.delayed(const Duration(seconds: 2)),
+      auth.ready,
+    ]);
+    if (!mounted) return;
+
+    final String route;
+    switch (auth.status) {
+      case AuthStatus.signedIn:
+        route = '/main';
+      case AuthStatus.unverified:
+        route = '/otp';
+      case AuthStatus.signedOut:
+      case AuthStatus.unknown:
+        route = prefs.onboardingSeen ? '/login' : '/onboarding';
+    }
+    Navigator.pushReplacementNamed(context, route, arguments: auth.email);
   }
 
   @override

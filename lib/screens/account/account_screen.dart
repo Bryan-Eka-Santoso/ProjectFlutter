@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../data/dummy_data.dart';
+import '../../models/app_user.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/user_avatar.dart';
 
 /// Menggantikan AKUN & AKUNPANTIASUHAN (bisa switch mode Donatur / Panti Asuhan).
 class AccountScreen extends StatefulWidget {
@@ -12,10 +16,54 @@ class AccountScreen extends StatefulWidget {
 }
 
 class _AccountScreenState extends State<AccountScreen> {
-  bool _isOrphanageMode = false;
+  bool _isSwitchingRole = false;
+
+  Future<void> _setOrphanageMode(bool value) async {
+    setState(() => _isSwitchingRole = true);
+    try {
+      await context.read<AuthProvider>().setRole(
+        value ? UserRole.orphanage : UserRole.donor,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal mengganti mode: $e')));
+    } finally {
+      if (mounted) setState(() => _isSwitchingRole = false);
+    }
+  }
+
+  Future<void> _signOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar dari akun?'),
+        content: const Text('Kamu perlu masuk lagi untuk memakai Bantu Kita.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await context.read<AuthProvider>().signOut();
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final user = auth.user;
+    final isOrphanageMode = user?.isOrphanage ?? false;
     return Scaffold(
       appBar: AppBar(title: const Text('Akun')),
       body: ListView(
@@ -26,37 +74,32 @@ class _AccountScreenState extends State<AccountScreen> {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: AppTheme.softBlue,
-                    child: Icon(
-                      _isOrphanageMode
-                          ? Icons.home_work_rounded
-                          : Icons.person_rounded,
-                      size: 30,
-                      color: AppTheme.deepBlue,
-                    ),
+                  UserAvatar(
+                    photoBase64: isOrphanageMode ? null : user?.photoBase64,
+                    fallbackIcon: isOrphanageMode
+                        ? Icons.home_work_rounded
+                        : Icons.person_rounded,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (_isOrphanageMode)
+                        if (isOrphanageMode)
                           const VerifiedBadge(label: DummyData.orphanageName)
                         else
-                          const Text(
-                            DummyData.userName,
-                            style: TextStyle(
+                          Text(
+                            user?.name ?? '',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                         const SizedBox(height: 2),
                         Text(
-                          _isOrphanageMode
+                          isOrphanageMode
                               ? 'Mode Akun Panti Asuhan'
-                              : DummyData.userEmail,
+                              : auth.email,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppTheme.textSecondary,
@@ -69,12 +112,12 @@ class _AccountScreenState extends State<AccountScreen> {
                     onPressed: () {
                       Navigator.pushNamed(
                         context,
-                        _isOrphanageMode
+                        isOrphanageMode
                             ? '/orphanage-profile'
                             : '/edit-account',
                       );
                     },
-                    child: Text(_isOrphanageMode ? 'Lihat Profil' : 'Edit'),
+                    child: Text(isOrphanageMode ? 'Lihat Profil' : 'Edit'),
                   ),
                 ],
               ),
@@ -91,8 +134,10 @@ class _AccountScreenState extends State<AccountScreen> {
                 'Kelola profil, postingan, dan kebutuhan panti',
                 style: TextStyle(fontSize: 12),
               ),
-              value: _isOrphanageMode,
-              onChanged: (v) => setState(() => _isOrphanageMode = v),
+              value: isOrphanageMode,
+              onChanged: user == null || _isSwitchingRole
+                  ? null
+                  : _setOrphanageMode,
             ),
           ),
           const SizedBox(height: 14),
@@ -154,13 +199,7 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: () {
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/login',
-                (route) => false,
-              );
-            },
+            onPressed: _signOut,
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.red,
               side: const BorderSide(color: Colors.red),

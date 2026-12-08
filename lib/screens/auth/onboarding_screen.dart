@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../services/app_prefs.dart';
 import '../../theme/app_theme.dart';
 
 /// Menggantikan MLOADING1..MLOADING6 (3 slide ID + 3 slide EN) menjadi 1 layar Onboarding.
@@ -13,6 +15,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _currentPage = 0;
   bool _isEnglish = false;
+
+  Future<void> _goToLogin() async {
+    await context.read<AppPrefs>().markOnboardingSeen();
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, '/login');
+  }
 
   List<({String title, String subtitle, IconData icon})> get _slides {
     if (_isEnglish) {
@@ -92,8 +100,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   if (!isLast)
                     TextButton(
-                      onPressed: () =>
-                          Navigator.pushReplacementNamed(context, '/login'),
+                      onPressed: _goToLogin,
                       child: Text(_isEnglish ? 'Skip' : 'Lewati'),
                     ),
                 ],
@@ -169,20 +176,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(height: 24),
               if (isLast) ...[
                 ElevatedButton(
-                  onPressed: () =>
-                      Navigator.pushReplacementNamed(context, '/login'),
+                  onPressed: _goToLogin,
                   child: Text(
                     _isEnglish ? 'Sign In or Register' : 'Masuk atau Daftar',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () =>
-                      Navigator.pushReplacementNamed(context, '/main'),
-                  child: Text(
-                    _isEnglish
-                        ? 'Explore as Guest'
-                        : 'Jelajahi Tanpa Masuk (Demo)',
                   ),
                 ),
               ] else
