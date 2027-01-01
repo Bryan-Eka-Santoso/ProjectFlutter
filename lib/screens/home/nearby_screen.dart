@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
@@ -10,7 +11,7 @@ class NearbyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Panti Asuhan Sekitar')),
+      appBar: AppBar(title: Text(context.tr('Panti Asuhan Sekitar', 'Nearby Orphanages'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -18,11 +19,11 @@ class NearbyScreen extends StatelessWidget {
           Container(
             height: 180,
             decoration: BoxDecoration(
-              color: AppTheme.softBlue,
+              color: context.colors.softBlue,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppTheme.primaryBlue),
             ),
-            child: const Column(
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
@@ -32,7 +33,7 @@ class NearbyScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'Peta Lokasi Panti Sekitar',
+                  context.tr('Peta Lokasi Panti Sekitar', 'Nearby Orphanage Map'),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: AppTheme.deepBlue,
@@ -43,14 +44,14 @@ class NearbyScreen extends StatelessWidget {
                   'Surabaya, Jawa Timur • 2 panti terverifikasi di dekatmu',
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          const SectionHeader(title: 'Kebutuhan Panti Terdekat'),
+          SectionHeader(title: context.tr('Kebutuhan Panti Terdekat', 'Nearest Orphanage Needs')),
           const SizedBox(height: 10),
           ...DummyData.orphanageNeeds.map(
             (need) => Column(

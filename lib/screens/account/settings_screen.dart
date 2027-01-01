@@ -1,36 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../models/app_user.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/settings_provider.dart';
 
 /// Menggantikan PENGATURAN, CHANGEEN, dan CHANGEINDO.
 ///
-/// Pengaturan disimpan di `users/{uid}.settings`, jadi ikut terbawa
-/// saat user login di HP lain.
+/// Perubahan langsung berlaku di app, lalu disimpan ke
+/// `users/{uid}.settings` supaya ikut terbawa saat login di HP lain.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   static const _languages = {'id': 'Indonesia', 'en': 'English'};
 
   Future<void> _save(BuildContext context, UserSettings settings) async {
+    final previous = context.read<SettingsProvider>().settings;
+    final messenger = ScaffoldMessenger.of(context);
+    final failedText = context.tr('Gagal menyimpan', 'Failed to save');
+    await context.read<SettingsProvider>().update(settings);
     try {
+      if (!context.mounted) return;
       await context.read<AuthProvider>().updateSettings(settings);
     } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+      if (context.mounted) {
+        await context.read<SettingsProvider>().update(previous);
+      }
+      messenger.showSnackBar(SnackBar(content: Text('$failedText: $e')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
-    final settings = user?.settings ?? const UserSettings();
-    final enabled = user != null;
+    final settings = context.watch<SettingsProvider>().settings;
+    final enabled = context.watch<AuthProvider>().user != null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pengaturan')),
+      appBar: AppBar(title: Text(context.tr('Pengaturan', 'Settings'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -40,7 +46,7 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   enabled: enabled,
                   leading: const Icon(Icons.language_rounded),
-                  title: const Text('Bahasa Aplikasi'),
+                  title: Text(context.tr('Bahasa Aplikasi', 'App Language')),
                   subtitle: Text(_languages[settings.language] ?? 'Indonesia'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
@@ -73,8 +79,12 @@ class SettingsScreen extends StatelessWidget {
                 const Divider(height: 1),
                 SwitchListTile(
                   secondary: const Icon(Icons.dark_mode_outlined),
-                  title: const Text('Mode Gelap'),
-                  subtitle: Text(settings.darkMode ? 'Gelap' : 'Terang'),
+                  title: Text(context.tr('Mode Gelap', 'Dark Mode')),
+                  subtitle: Text(
+                    settings.darkMode
+                        ? context.tr('Gelap', 'Dark')
+                        : context.tr('Terang', 'Light'),
+                  ),
                   value: settings.darkMode,
                   onChanged: enabled
                       ? (v) => _save(context, settings.copyWith(darkMode: v))
@@ -83,8 +93,15 @@ class SettingsScreen extends StatelessWidget {
                 const Divider(height: 1),
                 SwitchListTile(
                   secondary: const Icon(Icons.visibility_off_outlined),
-                  title: const Text('Donasi sebagai Anonim'),
-                  subtitle: const Text('Sembunyikan nama secara default'),
+                  title: Text(
+                    context.tr('Donasi sebagai Anonim', 'Donate Anonymously'),
+                  ),
+                  subtitle: Text(
+                    context.tr(
+                      'Sembunyikan nama secara default',
+                      'Hide my name by default',
+                    ),
+                  ),
                   value: settings.anonDefault,
                   onChanged: enabled
                       ? (v) => _save(context, settings.copyWith(anonDefault: v))

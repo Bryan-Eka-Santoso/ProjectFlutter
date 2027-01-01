@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
@@ -68,11 +69,20 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         Navigator.pushNamedAndRemoveUntil(context, '/main', (route) => false);
       } else if (!silent) {
         _showMessage(
-          'Email belum terverifikasi. Klik link di email kamu terlebih dahulu.',
+          context.tr(
+            'Email belum terverifikasi. Klik link di email kamu terlebih dahulu.',
+            'Email not verified yet. Click the link in your email first.',
+          ),
         );
       }
     } catch (e) {
-      if (!silent && mounted) _showMessage('Gagal memeriksa status: $e');
+      if (!silent && mounted)
+        _showMessage(
+          context.tr(
+            'Gagal memeriksa status: $e',
+            'Failed to check status: $e',
+          ),
+        );
     } finally {
       if (!silent && mounted) setState(() => _isChecking = false);
     }
@@ -82,7 +92,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     try {
       await context.read<AuthProvider>().resendVerificationEmail();
       if (!mounted) return;
-      _showMessage('Link verifikasi dikirim ulang ke ${widget.destination}.');
+      _showMessage(
+        context.tr(
+          'Link verifikasi dikirim ulang ke ${widget.destination}.',
+          'Verification link resent to ${widget.destination}.',
+        ),
+      );
       _startCountdown();
     } on AuthFailure catch (e) {
       _showMessage(e.message);
@@ -107,7 +122,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Verifikasi Email'),
+        title: Text(context.tr('Verifikasi Email', 'Email Verification')),
         automaticallyImplyLeading: false,
       ),
       body: Padding(
@@ -115,10 +130,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Center(
+            Center(
               child: CircleAvatar(
                 radius: 40,
-                backgroundColor: AppTheme.softBlue,
+                backgroundColor: context.colors.softBlue,
                 child: Icon(
                   Icons.mark_email_unread_outlined,
                   size: 40,
@@ -127,22 +142,27 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
-              'Cek Email Kamu',
+            Text(
+              context.tr('Cek Email Kamu', 'Check Your Email'),
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.textPrimary,
+                color: context.colors.textPrimary,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Link verifikasi telah dikirim ke ${widget.destination}. '
-              'Buka email tersebut (cek juga folder Spam), klik link-nya, '
-              'lalu kembali ke aplikasi ini.',
-              style: const TextStyle(
+              context.tr(
+                'Link verifikasi telah dikirim ke ${widget.destination}. '
+                    'Buka email tersebut (cek juga folder Spam), klik link-nya, '
+                    'lalu kembali ke aplikasi ini.',
+                'A verification link was sent to ${widget.destination}. '
+                    'Open the email (check the Spam folder too), click the link, '
+                    'then come back to this app.',
+              ),
+              style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.textSecondary,
+                color: context.colors.textSecondary,
                 height: 1.4,
               ),
             ),
@@ -150,12 +170,20 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
             Center(
               child: _secondsLeft > 0
                   ? Text(
-                      'Kirim ulang link dalam $_secondsLeft detik',
-                      style: const TextStyle(color: AppTheme.textSecondary),
+                      context.tr(
+                        'Kirim ulang link dalam $_secondsLeft detik',
+                        'Resend link in $_secondsLeft seconds',
+                      ),
+                      style: TextStyle(color: context.colors.textSecondary),
                     )
                   : TextButton(
                       onPressed: _resend,
-                      child: const Text('Kirim Ulang Link Verifikasi'),
+                      child: Text(
+                        context.tr(
+                          'Kirim Ulang Link Verifikasi',
+                          'Resend Verification Link',
+                        ),
+                      ),
                     ),
             ),
             const Spacer(),
@@ -170,13 +198,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         strokeWidth: 2.5,
                       ),
                     )
-                  : const Text('Saya Sudah Verifikasi'),
+                  : Text(context.tr('Saya Sudah Verifikasi', "I've Verified")),
             ),
             const SizedBox(height: 8),
             Center(
               child: TextButton(
                 onPressed: _useAnotherAccount,
-                child: const Text('Gunakan akun lain'),
+                child: Text(
+                  context.tr('Gunakan akun lain', 'Use another account'),
+                ),
               ),
             ),
           ],

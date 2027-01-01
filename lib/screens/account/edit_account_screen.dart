@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/validators.dart';
 import '../../widgets/user_avatar.dart';
@@ -62,12 +63,14 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Pilih dari Galeri'),
+              title: Text(
+                context.tr('Pilih dari Galeri', 'Choose from Gallery'),
+              ),
               onTap: () => Navigator.pop(ctx, ImageSource.gallery),
             ),
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Ambil Foto'),
+              title: Text(context.tr('Ambil Foto', 'Take Photo')),
               onTap: () => Navigator.pop(ctx, ImageSource.camera),
             ),
           ],
@@ -88,13 +91,22 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
       setState(() => _isUploadingPhoto = true);
       final bytes = await picked.readAsBytes();
       if (bytes.length > _maxPhotoBytes) {
-        _showMessage('Foto terlalu besar, coba foto lain.');
+        _showMessage(
+          context.tr(
+            'Foto terlalu besar, coba foto lain.',
+            'Photo is too large, try another one.',
+          ),
+        );
         return;
       }
       await auth.updatePhoto(base64Encode(bytes));
-      _showMessage('Foto profil diperbarui.');
+      _showMessage(
+        context.tr('Foto profil diperbarui.', 'Profile photo updated.'),
+      );
     } catch (e) {
-      _showMessage('Gagal mengganti foto: $e');
+      _showMessage(
+        context.tr('Gagal mengganti foto: $e', 'Failed to change photo: $e'),
+      );
     } finally {
       if (mounted) setState(() => _isUploadingPhoto = false);
     }
@@ -111,10 +123,12 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
         nik: _nikCtrl.text.trim(),
       );
       if (!mounted) return;
-      _showMessage('Perubahan akun disimpan.');
+      _showMessage(
+        context.tr('Perubahan akun disimpan.', 'Account changes saved.'),
+      );
       Navigator.pop(context);
     } catch (e) {
-      _showMessage('Gagal menyimpan: $e');
+      _showMessage(context.tr('Gagal menyimpan: $e', 'Failed to save: $e'));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -127,7 +141,9 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit Informasi Akun')),
+      appBar: AppBar(
+        title: Text(context.tr('Edit Informasi Akun', 'Edit Account Info')),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -150,7 +166,9 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                   ),
                   TextButton(
                     onPressed: _isUploadingPhoto ? null : _pickPhoto,
-                    child: const Text('Edit Foto Profil'),
+                    child: Text(
+                      context.tr('Edit Foto Profil', 'Edit Profile Photo'),
+                    ),
                   ),
                 ],
               ),
@@ -159,9 +177,15 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
             TextFormField(
               controller: _nameCtrl,
               textCapitalization: TextCapitalization.words,
-              validator: (v) => Validators.required(v, 'Nama lengkap'),
-              decoration: const InputDecoration(
-                labelText: 'Nama Lengkap (sesuai KTP)',
+              validator: (v) => Validators.required(
+                v,
+                context.tr('Nama lengkap', 'Full name'),
+              ),
+              decoration: InputDecoration(
+                labelText: context.tr(
+                  'Nama Lengkap (sesuai KTP)',
+                  'Full Name (as on ID card)',
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -170,8 +194,11 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
               keyboardType: TextInputType.number,
               maxLength: 16,
               validator: Validators.nik,
-              decoration: const InputDecoration(
-                labelText: 'NIK (Nomor Induk Kependudukan)',
+              decoration: InputDecoration(
+                labelText: context.tr(
+                  'NIK (Nomor Induk Kependudukan)',
+                  'NIK (National ID Number)',
+                ),
                 counterText: '',
               ),
             ),
@@ -180,9 +207,12 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
               controller: _emailCtrl,
               readOnly: true,
               enabled: false,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Email',
-                helperText: 'Email dipakai untuk masuk dan tidak bisa diubah.',
+                helperText: context.tr(
+                  'Email dipakai untuk masuk dan tidak bisa diubah.',
+                  'Email is used to sign in and cannot be changed.',
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -190,7 +220,9 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
               controller: _phoneCtrl,
               keyboardType: TextInputType.phone,
               validator: Validators.phone,
-              decoration: const InputDecoration(labelText: 'Nomor Ponsel'),
+              decoration: InputDecoration(
+                labelText: context.tr('Nomor Ponsel', 'Phone Number'),
+              ),
             ),
             const SizedBox(height: 24),
             ElevatedButton(
@@ -204,7 +236,7 @@ class _EditAccountScreenState extends State<EditAccountScreen> {
                         strokeWidth: 2.5,
                       ),
                     )
-                  : const Text('Simpan Perubahan'),
+                  : Text(context.tr('Simpan Perubahan', 'Save Changes')),
             ),
           ],
         ),

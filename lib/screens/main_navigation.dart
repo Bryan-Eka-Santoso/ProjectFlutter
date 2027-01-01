@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_language.dart';
 import '../theme/app_theme.dart';
 import 'account/account_screen.dart';
 import 'donation/donation_screen.dart';
@@ -32,13 +33,11 @@ class _MainNavigationState extends State<MainNavigation> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) => setState(() => _currentIndex = index),
-        backgroundColor: Colors.white,
-        indicatorColor: AppTheme.softBlue,
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded, color: AppTheme.deepBlue),
-            label: 'Beranda',
+            label: context.tr('Beranda', 'Home'),
           ),
           NavigationDestination(
             icon: Icon(Icons.volunteer_activism_outlined),
@@ -46,7 +45,7 @@ class _MainNavigationState extends State<MainNavigation> {
               Icons.volunteer_activism_rounded,
               color: AppTheme.deepBlue,
             ),
-            label: 'Donasi',
+            label: context.tr('Donasi', 'Donate'),
           ),
           NavigationDestination(
             icon: Icon(Icons.insights_outlined),
@@ -54,7 +53,7 @@ class _MainNavigationState extends State<MainNavigation> {
               Icons.insights_rounded,
               color: AppTheme.deepBlue,
             ),
-            label: 'Dampak',
+            label: context.tr('Dampak', 'Impact'),
           ),
           NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline_rounded),
@@ -62,12 +61,12 @@ class _MainNavigationState extends State<MainNavigation> {
               Icons.chat_bubble_rounded,
               color: AppTheme.deepBlue,
             ),
-            label: 'Pesan',
+            label: context.tr('Pesan', 'Messages'),
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),
             selectedIcon: Icon(Icons.person_rounded, color: AppTheme.deepBlue),
-            label: 'Akun',
+            label: context.tr('Akun', 'Account'),
           ),
         ],
       ),

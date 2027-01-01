@@ -21,7 +21,7 @@ class UserAvatar extends StatelessWidget {
     final bytes = _decode(photoBase64);
     return CircleAvatar(
       radius: radius,
-      backgroundColor: AppTheme.softBlue,
+      backgroundColor: context.colors.softBlue,
       backgroundImage: bytes == null ? null : MemoryImage(bytes),
       child: bytes == null
           ? Icon(fallbackIcon, size: radius * 1.08, color: AppTheme.deepBlue)

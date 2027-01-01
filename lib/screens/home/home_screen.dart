@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
@@ -44,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             actions: [
               IconButton(
-                tooltip: 'Notifikasi',
+                tooltip: context.tr('Notifikasi', 'Notifications'),
                 onPressed: () => Navigator.pushNamed(context, '/notifications'),
                 icon: const Icon(Icons.notifications_outlined),
               ),
@@ -60,7 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Text(
-                      'Halo, ${context.watch<AuthProvider>().user?.firstName ?? ''}!',
+                      '${context.tr('Halo', 'Hi')}, ${context.watch<AuthProvider>().user?.firstName ?? ''}!',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -69,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Siap menebar kebaikan hari ini?',
+                      context.tr('Siap menebar kebaikan hari ini?', 'Ready to spread kindness today?'),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.9),
                         fontSize: 13,
@@ -94,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppTheme.softBlue,
+                            color: context.colors.softBlue,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
@@ -107,11 +108,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Dompet Donasi',
+                              Text(
+                                context.tr('Dompet Donasi', 'Donation Wallet'),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.textSecondary,
+                                  color: context.colors.textSecondary,
                                 ),
                               ),
                               Row(
@@ -135,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ? Icons.visibility_off_outlined
                                           : Icons.visibility_outlined,
                                       size: 18,
-                                      color: AppTheme.textSecondary,
+                                      color: context.colors.textSecondary,
                                     ),
                                   ),
                                 ],
@@ -149,11 +150,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.softBlue,
+                            color: context.colors.softBlue,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Text(
-                            '7 Donasi Otomatis',
+                          child: Text(
+                            context.tr('7 Donasi Otomatis', '7 Automatic Donations'),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -176,12 +177,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Bantu Panti Terdekatmu',
+                              context.tr('Bantu Panti Terdekatmu', 'Help Orphanages Near You'),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
@@ -190,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'Temukan kebutuhan mendesak dari panti asuhan di sekitarmu.',
+                              context.tr('Temukan kebutuhan mendesak dari panti asuhan di sekitarmu.', 'Find urgent needs from orphanages around you.'),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
@@ -209,7 +210,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           minimumSize: const Size(0, 40),
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                         ),
-                        child: const Text('Cari Sekarang'),
+                        child: Text(context.tr('Cari Sekarang', 'Search Now')),
                       ),
                     ],
                   ),
@@ -222,26 +223,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     _QuickAction(
                       icon: Icons.favorite_rounded,
-                      label: 'Donasi',
+                      label: context.tr('Donasi', 'Donate'),
                       color: const Color(0xFF1570EF),
                       onTap: widget.onOpenDonationsTab,
                     ),
                     _QuickAction(
                       icon: Icons.location_on_rounded,
-                      label: 'Sekitar',
+                      label: context.tr('Sekitar', 'Nearby'),
                       color: const Color(0xFF12B76A),
                       onTap: () => Navigator.pushNamed(context, '/nearby'),
                     ),
                     _QuickAction(
                       icon: Icons.home_work_rounded,
-                      label: 'Profil Panti',
+                      label: context.tr('Profil Panti', 'Orphanage'),
                       color: const Color(0xFFF79009),
                       onTap: () =>
                           Navigator.pushNamed(context, '/orphanage-profile'),
                     ),
                     _QuickAction(
                       icon: Icons.add_box_rounded,
-                      label: 'Postingan',
+                      label: context.tr('Postingan', 'Posts'),
                       color: const Color(0xFF7A5AF8),
                       onTap: () => Navigator.pushNamed(context, '/create-post'),
                     ),
@@ -251,8 +252,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 // Kebutuhan Panti Terdekat
                 SectionHeader(
-                  title: 'Kebutuhan Panti Mendesak',
-                  actionText: 'Lihat Sekitar',
+                  title: context.tr('Kebutuhan Panti Mendesak', 'Urgent Orphanage Needs'),
+                  actionText: context.tr('Lihat Sekitar', 'See Nearby'),
                   onAction: () => Navigator.pushNamed(context, '/nearby'),
                 ),
                 const SizedBox(height: 10),
@@ -270,8 +271,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 // Kampanye Donasi Pilihan
                 SectionHeader(
-                  title: 'Kampanye Donasi Pilihan',
-                  actionText: 'Lihat Semua',
+                  title: context.tr('Kampanye Donasi Pilihan', 'Featured Campaigns'),
+                  actionText: context.tr('Lihat Semua', 'See All'),
                   onAction: widget.onOpenDonationsTab,
                 ),
                 const SizedBox(height: 10),
@@ -329,10 +330,10 @@ class _QuickAction extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.textPrimary,
+                color: context.colors.textPrimary,
               ),
             ),
           ],

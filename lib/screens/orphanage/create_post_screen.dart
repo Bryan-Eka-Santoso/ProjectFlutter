@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../theme/app_theme.dart';
 
 /// Menggantikan TAMBAHPOSTINGAN, TAMBAHPOSTINGAN2, TAMBAHPOSTINGAN3, TAMBAHPOSTINGANLOAD.
@@ -20,9 +21,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     super.dispose();
   }
 
+  String get _typeLabel => _type == 'Postingan'
+      ? context.tr('Postingan', 'Post')
+      : context.tr('Kebutuhan', 'Need');
+
   void _publish() {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$_type berhasil dipublikasikan!')),
+      SnackBar(
+        content: Text(
+          context.tr(
+            '$_typeLabel berhasil dipublikasikan!',
+            '$_typeLabel published!',
+          ),
+        ),
+      ),
     );
     Navigator.pop(context);
   }
@@ -30,14 +42,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tambah Postingan / Kebutuhan')),
+      appBar: AppBar(title: Text(context.tr('Tambah Postingan / Kebutuhan', 'Add Post / Need'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'Postingan', label: Text('Postingan')),
-              ButtonSegment(value: 'Kebutuhan', label: Text('Kebutuhan')),
+            segments: [
+              ButtonSegment(
+                value: 'Postingan',
+                label: Text(context.tr('Postingan', 'Post')),
+              ),
+              ButtonSegment(
+                value: 'Kebutuhan',
+                label: Text(context.tr('Kebutuhan', 'Need')),
+              ),
             ],
             selected: {_type},
             onSelectionChanged: (set) => setState(() => _type = set.first),
@@ -46,11 +64,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           Container(
             height: 160,
             decoration: BoxDecoration(
-              color: AppTheme.softBlue,
+              color: context.colors.softBlue,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppTheme.primaryBlue),
             ),
-            child: const Column(
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
@@ -60,7 +78,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'Pilih Foto atau Media',
+                  context.tr('Pilih Foto atau Media', 'Choose Photo or Media'),
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     color: AppTheme.deepBlue,
@@ -74,16 +92,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             controller: _descController,
             maxLines: 4,
             decoration: InputDecoration(
-              labelText: 'Deskripsi $_type',
-              hintText: 'Tulis informasi kegiatan atau kebutuhan panti...',
+              labelText: context.tr('Deskripsi $_typeLabel', '$_typeLabel Description'),
+              hintText: context.tr('Tulis informasi kegiatan atau kebutuhan panti...', 'Write about orphanage activities or needs...'),
             ),
           ),
           const SizedBox(height: 12),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Aktifkan AI Privasi'),
-            subtitle: const Text(
-              'Otomatis menyamarkan wajah anak di bawah umur pada foto.',
+            title: Text(context.tr('Aktifkan AI Privasi', 'Enable AI Privacy')),
+            subtitle: Text(
+              context.tr('Otomatis menyamarkan wajah anak di bawah umur pada foto.', 'Automatically blur the faces of minors in photos.'),
               style: TextStyle(fontSize: 12),
             ),
             value: _aiPrivacy,
@@ -92,7 +110,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           const SizedBox(height: 20),
           ElevatedButton(
             onPressed: _publish,
-            child: Text('Publikasikan $_type'),
+            child: Text(context.tr('Publikasikan $_typeLabel', 'Publish $_typeLabel')),
           ),
         ],
       ),

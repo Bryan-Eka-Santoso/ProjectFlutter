@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 
@@ -31,13 +32,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Pesan & Komunitas'),
-          bottom: const TabBar(
+          title: Text(context.tr('Pesan & Komunitas', 'Messages & Community')),
+          bottom: TabBar(
             labelColor: AppTheme.deepBlue,
             indicatorColor: AppTheme.deepBlue,
             tabs: [
-              Tab(text: 'Pesan'),
-              Tab(text: 'Komunitas'),
+              Tab(text: context.tr('Pesan', 'Messages')),
+              Tab(text: context.tr('Komunitas', 'Community')),
             ],
           ),
         ),
@@ -47,8 +48,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: TextField(
                 onChanged: (val) => setState(() => _query = val),
-                decoration: const InputDecoration(
-                  hintText: 'Cari pengguna, komunitas, atau pesan...',
+                decoration: InputDecoration(
+                  hintText: context.tr('Cari pengguna, komunitas, atau pesan...', 'Search users, communities, or messages...'),
                   prefixIcon: Icon(Icons.search_rounded),
                 ),
               ),
@@ -76,10 +77,10 @@ class _ChatList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (threads.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'Tidak ada percakapan yang cocok.',
-          style: TextStyle(color: AppTheme.textSecondary),
+          context.tr('Tidak ada percakapan yang cocok.', 'No matching conversations.'),
+          style: TextStyle(color: context.colors.textSecondary),
         ),
       );
     }
@@ -98,7 +99,7 @@ class _ChatList extends StatelessWidget {
               arguments: thread,
             ),
             leading: CircleAvatar(
-              backgroundColor: AppTheme.softBlue,
+              backgroundColor: context.colors.softBlue,
               child: Icon(
                 thread.isCommunity
                     ? Icons.groups_rounded
@@ -121,9 +122,9 @@ class _ChatList extends StatelessWidget {
               children: [
                 Text(
                   thread.time,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppTheme.textSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
                 if (thread.unreadCount > 0) ...[

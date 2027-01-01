@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
@@ -13,10 +14,10 @@ class OrphanageProfileScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Info Panti Asuhan'),
+          title: Text(context.tr('Info Panti Asuhan', 'Orphanage Info')),
           actions: [
             IconButton(
-              tooltip: 'Tambah Postingan / Kebutuhan',
+              tooltip: context.tr('Tambah Postingan / Kebutuhan', 'Add Post / Need'),
               onPressed: () => Navigator.pushNamed(context, '/create-post'),
               icon: const Icon(Icons.add_box_outlined),
             ),
@@ -29,9 +30,9 @@ class OrphanageProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    const CircleAvatar(
+                    CircleAvatar(
                       radius: 36,
-                      backgroundColor: AppTheme.softBlue,
+                      backgroundColor: context.colors.softBlue,
                       child: Icon(
                         Icons.home_work_rounded,
                         size: 36,
@@ -41,20 +42,20 @@ class OrphanageProfileScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     const VerifiedBadge(label: DummyData.orphanageName),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Surabaya, Jawa Timur',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Row(
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _ProfileStat(value: '40', label: 'Postingan'),
-                        _ProfileStat(value: '11.234', label: 'Donatur'),
-                        _ProfileStat(value: '203,3 rb', label: 'Pengikut'),
+                        _ProfileStat(value: '40', label: context.tr('Postingan', 'Posts')),
+                        _ProfileStat(value: '11.234', label: context.tr('Donatur', 'Donors')),
+                        _ProfileStat(value: '203,3 rb', label: context.tr('Pengikut', 'Followers')),
                       ],
                     ),
                     const SizedBox(height: 14),
@@ -68,7 +69,7 @@ class OrphanageProfileScreen extends StatelessWidget {
                               arguments: DummyData.directChats.first,
                             ),
                             icon: const Icon(Icons.chat_bubble_outline_rounded),
-                            label: const Text('Hubungi Panti'),
+                            label: Text(context.tr('Hubungi Panti', 'Contact Orphanage')),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -77,7 +78,7 @@ class OrphanageProfileScreen extends StatelessWidget {
                             onPressed: () =>
                                 Navigator.pushNamed(context, '/nearby'),
                             icon: const Icon(Icons.location_on_outlined),
-                            label: const Text('Lihat Lokasi'),
+                            label: Text(context.tr('Lihat Lokasi', 'View Location')),
                           ),
                         ),
                       ],
@@ -86,7 +87,7 @@ class OrphanageProfileScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SliverAppBar(
+            SliverAppBar(
               pinned: true,
               automaticallyImplyLeading: false,
               toolbarHeight: 0,
@@ -94,8 +95,8 @@ class OrphanageProfileScreen extends StatelessWidget {
                 labelColor: AppTheme.deepBlue,
                 indicatorColor: AppTheme.deepBlue,
                 tabs: [
-                  Tab(text: 'Postingan'),
-                  Tab(text: 'Kebutuhan'),
+                  Tab(text: context.tr('Postingan', 'Posts')),
+                  Tab(text: context.tr('Kebutuhan', 'Needs')),
                 ],
               ),
             ),
@@ -119,7 +120,7 @@ class OrphanageProfileScreen extends StatelessWidget {
                           height: 140,
                           width: double.infinity,
                           decoration: BoxDecoration(
-                            color: AppTheme.softBlue,
+                            color: context.colors.softBlue,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
@@ -182,7 +183,7 @@ class _ProfileStat extends StatelessWidget {
         ),
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+          style: TextStyle(fontSize: 12, color: context.colors.textSecondary),
         ),
       ],
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
@@ -12,7 +13,7 @@ class FundUsageScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Informasi Penggunaan Dana')),
+      appBar: AppBar(title: Text(context.tr('Informasi Penggunaan Dana', 'Fund Usage Info'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -22,7 +23,7 @@ class FundUsageScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  VerifiedBadge(label: '${campaign.organizer} Terverifikasi'),
+                  VerifiedBadge(label: context.tr('${campaign.organizer} Terverifikasi', '${campaign.organizer} Verified')),
                   const SizedBox(height: 8),
                   Text(
                     campaign.title,
@@ -33,23 +34,23 @@ class FundUsageScreen extends StatelessWidget {
                   ),
                   const Divider(height: 24),
                   _InfoRow(
-                    label: 'Jumlah donasi',
-                    value: '${campaign.donorCount} transaksi',
+                    label: context.tr('Jumlah donasi', 'Number of donations'),
+                    value: context.tr('${campaign.donorCount} transaksi', '${campaign.donorCount} transactions'),
                   ),
                   const SizedBox(height: 8),
-                  const _InfoRow(
-                    label: 'Jumlah donatur',
+                  _InfoRow(
+                    label: context.tr('Jumlah donatur', 'Number of donors'),
                     value: '11.198 orang',
                   ),
                   const SizedBox(height: 8),
                   _InfoRow(
-                    label: 'Dana terkumpul',
+                    label: context.tr('Dana terkumpul', 'Funds collected'),
                     value: DummyData.formatRupiah(campaign.collected),
                     highlight: true,
                   ),
                   const SizedBox(height: 8),
-                  const _InfoRow(
-                    label: 'Dana sudah dicairkan',
+                  _InfoRow(
+                    label: context.tr('Dana sudah dicairkan', 'Funds disbursed'),
                     value: 'Rp114.161.500',
                   ),
                 ],
@@ -64,7 +65,7 @@ class FundUsageScreen extends StatelessWidget {
               arguments: campaign,
             ),
             icon: const Icon(Icons.account_balance_rounded),
-            label: const Text('Lihat Riwayat Pencairan Dana (1)'),
+            label: Text(context.tr('Lihat Riwayat Pencairan Dana (1)', 'View Disbursement History (1)')),
           ),
         ],
       ),
@@ -81,7 +82,7 @@ class FundDisbursementScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pencairan Dana (1)')),
+      appBar: AppBar(title: Text(context.tr('Pencairan Dana (1)', 'Disbursements (1)'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -91,19 +92,19 @@ class FundDisbursementScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
                         '8 Februari 2026',
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                       Chip(
-                        label: Text('Sudah Dicairkan'),
-                        backgroundColor: Color(0xFFECFDF3),
+                        label: Text(context.tr('Sudah Dicairkan', 'Disbursed')),
+                        backgroundColor: AppTheme.success.withValues(alpha: 0.15),
                         labelStyle: TextStyle(
                           color: AppTheme.success,
                           fontSize: 11,
@@ -120,9 +121,9 @@ class FundDisbursementScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     'Dicairkan kepada ${campaign.organizer} untuk pembelian material bangunan, cat, jendela, dan pintu ruang kelas.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ],
@@ -165,7 +166,7 @@ class ActivityReportScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Laporan Kegiatan (3)')),
+      appBar: AppBar(title: Text(context.tr('Laporan Kegiatan (3)', 'Activity Reports (3)'))),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: reports.length,
@@ -197,9 +198,9 @@ class ActivityReportScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     r.desc,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ],
@@ -221,7 +222,7 @@ class DonorHistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Riwayat Donatur (${campaign.donorCount})')),
+      appBar: AppBar(title: Text(context.tr('Riwayat Donatur (${campaign.donorCount})', 'Donor History (${campaign.donorCount})'))),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: DummyData.donors.length,
@@ -230,8 +231,8 @@ class DonorHistoryScreen extends StatelessWidget {
           final donor = DummyData.donors[index];
           return Card(
             child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: AppTheme.softBlue,
+              leading: CircleAvatar(
+                backgroundColor: context.colors.softBlue,
                 child: Icon(Icons.person_rounded, color: AppTheme.deepBlue),
               ),
               title: Text(
@@ -239,13 +240,13 @@ class DonorHistoryScreen extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               subtitle: Text(
-                'Berdonasi sebesar ${DummyData.formatRupiah(donor.amount)}',
+                context.tr('Berdonasi sebesar ${DummyData.formatRupiah(donor.amount)}', 'Donated ${DummyData.formatRupiah(donor.amount)}'),
               ),
               trailing: Text(
                 donor.date,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: AppTheme.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
             ),
@@ -265,7 +266,7 @@ class PrayersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Semua Doa-doa (4)')),
+      appBar: AppBar(title: Text(context.tr('Semua Doa-doa (4)', 'All Prayers (4)'))),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: DummyData.donors.length,
@@ -287,9 +288,9 @@ class PrayersScreen extends StatelessWidget {
                       ),
                       Text(
                         donor.date,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.textSecondary,
+                          color: context.colors.textSecondary,
                         ),
                       ),
                     ],
@@ -297,9 +298,9 @@ class PrayersScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     donor.prayer,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.textPrimary,
+                      color: context.colors.textPrimary,
                       height: 1.45,
                     ),
                   ),
@@ -331,14 +332,14 @@ class _InfoRow extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+          style: TextStyle(fontSize: 13, color: context.colors.textSecondary),
         ),
         Text(
           value,
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
-            color: highlight ? AppTheme.deepBlue : AppTheme.textPrimary,
+            color: highlight ? AppTheme.deepBlue : context.colors.textPrimary,
           ),
         ),
       ],

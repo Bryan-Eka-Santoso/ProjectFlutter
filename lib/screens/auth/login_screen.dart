@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/settings_provider.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/validators.dart';
@@ -42,6 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final verified = await context.read<AuthProvider>().signIn(
         email: email,
         password: _passwordController.text,
+        settings: context.read<SettingsProvider>().settings,
       );
       if (!mounted) return;
       if (verified) {
@@ -57,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on AuthFailure catch (e) {
       _showMessage(e.message);
     } catch (e) {
-      _showMessage('Gagal masuk: $e');
+      _showMessage(context.tr('Gagal masuk: $e', 'Sign-in failed: $e'));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -67,12 +70,22 @@ class _LoginScreenState extends State<LoginScreen> {
     final email = _emailController.text.trim();
     final error = Validators.email(email);
     if (error != null) {
-      _showMessage('Isi email yang valid dulu, lalu tekan "Lupa password?".');
+      _showMessage(
+        context.tr(
+          'Isi email yang valid dulu, lalu tekan "Lupa password?".',
+          'Enter a valid email first, then tap "Forgot password?".',
+        ),
+      );
       return;
     }
     try {
       await context.read<AuthProvider>().sendPasswordReset(email);
-      _showMessage('Link reset password dikirim ke $email.');
+      _showMessage(
+        context.tr(
+          'Link reset password dikirim ke $email.',
+          'Password reset link sent to $email.',
+        ),
+      );
     } on AuthFailure catch (e) {
       _showMessage(e.message);
     }
@@ -93,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   bottom: Radius.circular(28),
                 ),
               ),
-              child: const Column(
+              child: Column(
                 children: [
                   Icon(
                     Icons.volunteer_activism_rounded,
@@ -111,7 +124,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'Satu Kebaikanmu Mengubah Hari Mereka dengan Bantu Kita',
+                    context.tr(
+                      'Satu Kebaikanmu Mengubah Hari Mereka dengan Bantu Kita',
+                      'Your Kindness Changes Their Day with Bantu Kita',
+                    ),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white, fontSize: 14),
                   ),
@@ -125,20 +141,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Masuk',
+                    Text(
+                      context.tr('Masuk', 'Sign In'),
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
-                        color: AppTheme.textPrimary,
+                        color: context.colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Masukkan email dan password akun Bantu Kita kamu.',
+                    Text(
+                      context.tr(
+                        'Masukkan email dan password akun Bantu Kita kamu.',
+                        'Enter the email and password of your Bantu Kita account.',
+                      ),
                       style: TextStyle(
                         fontSize: 13,
-                        color: AppTheme.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -156,8 +175,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
                       validator: Validators.email,
-                      decoration: const InputDecoration(
-                        hintText: 'contoh: akunbantukita@gmail.com',
+                      decoration: InputDecoration(
+                        hintText: context.tr(
+                          'contoh: akunbantukita@gmail.com',
+                          'e.g. akunbantukita@gmail.com',
+                        ),
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
                     ),
@@ -177,10 +199,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _submit(),
                       validator: (v) => (v == null || v.isEmpty)
-                          ? 'Password wajib diisi.'
+                          ? context.tr(
+                              'Password wajib diisi.',
+                              'Password is required.',
+                            )
                           : null,
                       decoration: InputDecoration(
-                        hintText: 'Masukkan password',
+                        hintText: context.tr(
+                          'Masukkan password',
+                          'Enter your password',
+                        ),
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: ExcludeFocus(
                           // Supaya tombol Next di keyboard tidak berhenti di ikon mata.
@@ -201,7 +229,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: _isLoading ? null : _forgotPassword,
-                        child: const Text('Lupa password?'),
+                        child: Text(
+                          context.tr('Lupa password?', 'Forgot password?'),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -216,23 +246,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                 strokeWidth: 2.5,
                               ),
                             )
-                          : const Text('Masuk'),
+                          : Text(context.tr('Masuk', 'Sign In')),
                     ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          'Belum punya akun? ',
-                          style: TextStyle(color: AppTheme.textSecondary),
+                        Text(
+                          context.tr(
+                            'Belum punya akun? ',
+                            "Don't have an account? ",
+                          ),
+                          style: TextStyle(color: context.colors.textSecondary),
                         ),
                         GestureDetector(
                           onTap: () => Navigator.pushReplacementNamed(
                             context,
                             '/register',
                           ),
-                          child: const Text(
-                            'Daftar',
+                          child: Text(
+                            context.tr('Daftar', 'Register'),
                             style: TextStyle(
                               color: AppTheme.deepBlue,
                               fontWeight: FontWeight.w700,
@@ -242,14 +275,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    const Row(
+                    Row(
                       children: [
                         Expanded(child: Divider()),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
-                            'atau',
-                            style: TextStyle(color: AppTheme.textSecondary),
+                            context.tr('atau', 'or'),
+                            style: TextStyle(
+                              color: context.colors.textSecondary,
+                            ),
                           ),
                         ),
                         Expanded(child: Divider()),
@@ -257,17 +292,35 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
-                      onPressed: () =>
-                          _showMessage('Masuk dengan Google belum tersedia.'),
+                      onPressed: () => _showMessage(
+                        context.tr(
+                          'Masuk dengan Google belum tersedia.',
+                          'Sign in with Google is not available yet.',
+                        ),
+                      ),
                       icon: const Icon(Icons.g_mobiledata_rounded, size: 26),
-                      label: const Text('Masuk dengan Google'),
+                      label: Text(
+                        context.tr(
+                          'Masuk dengan Google',
+                          'Sign in with Google',
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
-                      onPressed: () =>
-                          _showMessage('Masuk dengan Facebook belum tersedia.'),
+                      onPressed: () => _showMessage(
+                        context.tr(
+                          'Masuk dengan Facebook belum tersedia.',
+                          'Sign in with Facebook is not available yet.',
+                        ),
+                      ),
                       icon: const Icon(Icons.facebook_rounded, size: 22),
-                      label: const Text('Masuk dengan Facebook'),
+                      label: Text(
+                        context.tr(
+                          'Masuk dengan Facebook',
+                          'Sign in with Facebook',
+                        ),
+                      ),
                     ),
                   ],
                 ),

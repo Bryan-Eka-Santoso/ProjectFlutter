@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
@@ -12,7 +13,7 @@ class DonationDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Informasi Donasi')),
+      appBar: AppBar(title: Text(context.tr('Informasi Donasi', 'Donation Info'))),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 96),
         children: [
@@ -41,14 +42,14 @@ class DonationDetailScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                VerifiedBadge(label: '${campaign.organizer} Terverifikasi'),
+                VerifiedBadge(label: context.tr('${campaign.organizer} Terverifikasi', '${campaign.organizer} Verified')),
                 const SizedBox(height: 8),
                 Text(
                   campaign.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: AppTheme.textPrimary,
+                    color: context.colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -57,7 +58,7 @@ class DonationDetailScreen extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: campaign.progress,
                     minHeight: 8,
-                    backgroundColor: AppTheme.softBlue,
+                    backgroundColor: context.colors.softBlue,
                     color: AppTheme.deepBlue,
                   ),
                 ),
@@ -68,11 +69,11 @@ class DonationDetailScreen extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Terkumpul',
+                        Text(
+                          context.tr('Terkumpul', 'Collected'),
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppTheme.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
                         ),
                         Text(
@@ -86,34 +87,34 @@ class DonationDetailScreen extends StatelessWidget {
                       ],
                     ),
                     Text(
-                      '${campaign.donorCount} Donatur • ${campaign.daysLeft} hari lagi',
-                      style: const TextStyle(
+                      context.tr('${campaign.donorCount} Donatur • ${campaign.daysLeft} hari lagi', '${campaign.donorCount} Donors • ${campaign.daysLeft} days left'),
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                const Text(
-                  'Cerita Penggalangan Dana',
+                Text(
+                  context.tr('Cerita Penggalangan Dana', 'Fundraising Story'),
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   campaign.description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: AppTheme.textSecondary,
+                    color: context.colors.textSecondary,
                     height: 1.5,
                   ),
                 ),
                 const SizedBox(height: 20),
 
                 // Menu Transparansi
-                const Text(
-                  'Transparansi & Kabar Terbaru',
+                Text(
+                  context.tr('Transparansi & Kabar Terbaru', 'Transparency & Latest Updates'),
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
@@ -125,7 +126,7 @@ class DonationDetailScreen extends StatelessWidget {
                           Icons.pie_chart_outline_rounded,
                           color: AppTheme.deepBlue,
                         ),
-                        title: const Text('Informasi Penggunaan Dana'),
+                        title: Text(context.tr('Informasi Penggunaan Dana', 'Fund Usage Info')),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Navigator.pushNamed(
                           context,
@@ -139,7 +140,7 @@ class DonationDetailScreen extends StatelessWidget {
                           Icons.article_outlined,
                           color: AppTheme.deepBlue,
                         ),
-                        title: const Text('Laporan Kegiatan (3)'),
+                        title: Text(context.tr('Laporan Kegiatan (3)', 'Activity Reports (3)')),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Navigator.pushNamed(
                           context,
@@ -153,7 +154,7 @@ class DonationDetailScreen extends StatelessWidget {
                           Icons.people_outline_rounded,
                           color: AppTheme.deepBlue,
                         ),
-                        title: Text('Riwayat Donatur (${campaign.donorCount})'),
+                        title: Text(context.tr('Riwayat Donatur (${campaign.donorCount})', 'Donor History (${campaign.donorCount})')),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Navigator.pushNamed(
                           context,
@@ -167,7 +168,7 @@ class DonationDetailScreen extends StatelessWidget {
                           Icons.favorite_border_rounded,
                           color: AppTheme.deepBlue,
                         ),
-                        title: const Text('Semua Doa-doa (4)'),
+                        title: Text(context.tr('Semua Doa-doa (4)', 'All Prayers (4)')),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => Navigator.pushNamed(
                           context,
@@ -186,9 +187,9 @@ class DonationDetailScreen extends StatelessWidget {
       bottomSheet: SafeArea(
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: AppTheme.border)),
+          decoration: BoxDecoration(
+            color: context.colors.surface,
+            border: Border(top: BorderSide(color: context.colors.border)),
           ),
           child: ElevatedButton(
             onPressed: () => Navigator.pushNamed(
@@ -196,7 +197,7 @@ class DonationDetailScreen extends StatelessWidget {
               '/donation-checkout',
               arguments: campaign,
             ),
-            child: const Text('Donasi Sekarang'),
+            child: Text(context.tr('Donasi Sekarang', 'Donate Now')),
           ),
         ),
       ),

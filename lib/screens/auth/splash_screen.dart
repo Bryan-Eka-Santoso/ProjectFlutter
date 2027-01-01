@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/app_prefs.dart';
 import '../../theme/app_theme.dart';
@@ -84,7 +85,10 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Satu Kebaikanmu Mengubah Hari Mereka',
+                context.tr(
+                  'Satu Kebaikanmu Mengubah Hari Mereka',
+                  'Your Kindness Changes Their Day',
+                ),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.9),
                   fontSize: 14,
