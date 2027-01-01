@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 
@@ -16,10 +17,12 @@ class _ImpactScreenState extends State<ImpactScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+    final days = context.isEnglish
+        ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        : ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Dampak Kebaikanmu')),
+      appBar: AppBar(title: Text(context.tr('Dampak Kebaikanmu', 'Your Kindness Impact'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -33,7 +36,7 @@ class _ImpactScreenState extends State<ImpactScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Halo, ${context.watch<AuthProvider>().user?.name ?? ''}!',
+                  '${context.tr('Halo', 'Hi')}, ${context.watch<AuthProvider>().user?.name ?? ''}!',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
@@ -42,15 +45,15 @@ class _ImpactScreenState extends State<ImpactScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '110 kali kebaikan telah tersalurkan sejak 20 Januari 2020',
+                  context.tr('110 kali kebaikan telah tersalurkan sejak 20 Januari 2020', '110 acts of kindness delivered since 20 January 2020'),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.92),
                     fontSize: 13,
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Text(
-                  'Total donasimu',
+                Text(
+                  context.tr('Total donasimu', 'Your total donations'),
                   style: TextStyle(color: Colors.white70, fontSize: 12),
                 ),
                 const SizedBox(height: 4),
@@ -86,16 +89,16 @@ class _ImpactScreenState extends State<ImpactScreen> {
               Expanded(
                 child: _StatCard(
                   icon: Icons.calendar_today_rounded,
-                  label: 'Total hari berdonasimu',
-                  value: '514 hari',
+                  label: context.tr('Total hari berdonasimu', 'Your total donation days'),
+                  value: context.tr('514 hari', '514 days'),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _StatCard(
                   icon: Icons.local_fire_department_rounded,
-                  label: 'Donasi berturut-turut',
-                  value: '29 hari',
+                  label: context.tr('Donasi berturut-turut', 'Donation streak'),
+                  value: context.tr('29 hari', '29 days'),
                 ),
               ),
             ],
@@ -107,19 +110,19 @@ class _ImpactScreenState extends State<ImpactScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Kalender Kebaikanmu',
+                  Text(
+                    context.tr('Kalender Kebaikanmu', 'Your Kindness Calendar'),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Minggu ini kamu sudah berdonasi 5 kali!',
+                  Text(
+                    context.tr('Minggu ini kamu sudah berdonasi 5 kali!', 'You have donated 5 times this week!'),
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -131,9 +134,9 @@ class _ImpactScreenState extends State<ImpactScreen> {
                         children: [
                           Text(
                             days[index],
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppTheme.textSecondary,
+                              color: context.colors.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -141,14 +144,14 @@ class _ImpactScreenState extends State<ImpactScreen> {
                             radius: 16,
                             backgroundColor: done
                                 ? AppTheme.deepBlue
-                                : AppTheme.softBlue,
+                                : context.colors.softBlue,
                             child: Icon(
                               done
                                   ? Icons.check_rounded
                                   : Icons.circle_outlined,
                               size: 16,
                               color:
-                                  done ? Colors.white : AppTheme.textSecondary,
+                                  done ? Colors.white : context.colors.textSecondary,
                             ),
                           ),
                         ],
@@ -196,9 +199,9 @@ class _StatCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppTheme.textSecondary,
+                color: context.colors.textSecondary,
               ),
             ),
           ],

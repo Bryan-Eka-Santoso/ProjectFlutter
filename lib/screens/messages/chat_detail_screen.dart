@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 
@@ -82,10 +83,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           children: [
             Text(widget.thread.title, style: const TextStyle(fontSize: 16)),
             Text(
-              widget.thread.isCommunity ? 'Grup Komunitas' : 'Online',
-              style: const TextStyle(
+              widget.thread.isCommunity ? context.tr('Grup Komunitas', 'Community Group') : 'Online',
+              style: TextStyle(
                 fontSize: 11,
-                color: AppTheme.textSecondary,
+                color: context.colors.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -111,11 +112,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     ),
                     constraints: const BoxConstraints(maxWidth: 280),
                     decoration: BoxDecoration(
-                      color: msg.isMe ? AppTheme.deepBlue : Colors.white,
+                      color: msg.isMe ? AppTheme.deepBlue : context.colors.surface,
                       borderRadius: BorderRadius.circular(14),
                       border: msg.isMe
                           ? null
-                          : Border.all(color: AppTheme.border),
+                          : Border.all(color: context.colors.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,7 +138,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                           style: TextStyle(
                             color: msg.isMe
                                 ? Colors.white
-                                : AppTheme.textPrimary,
+                                : context.colors.textPrimary,
                             fontSize: 14,
                           ),
                         ),
@@ -148,7 +149,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                             fontSize: 10,
                             color: msg.isMe
                                 ? Colors.white70
-                                : AppTheme.textSecondary,
+                                : context.colors.textSecondary,
                           ),
                         ),
                       ],
@@ -161,14 +162,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           SafeArea(
             child: Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              color: Colors.white,
+              color: context.colors.surface,
               child: Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _inputController,
-                      decoration: const InputDecoration(
-                        hintText: 'Tulis pesan...',
+                      decoration: InputDecoration(
+                        hintText: context.tr('Tulis pesan...', 'Write a message...'),
                       ),
                       onSubmitted: (_) => _send(),
                     ),

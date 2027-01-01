@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_language.dart';
 import '../data/dummy_data.dart';
 import '../theme/app_theme.dart';
 
@@ -15,9 +16,9 @@ class VerifiedBadge extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: AppTheme.textSecondary,
+              color: context.colors.textSecondary,
               fontWeight: FontWeight.w500,
             ),
             overflow: TextOverflow.ellipsis,
@@ -49,10 +50,10 @@ class SectionHeader extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: AppTheme.textPrimary,
+            color: context.colors.textPrimary,
           ),
         ),
         if (actionText != null && onAction != null)
@@ -153,10 +154,10 @@ class CampaignCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     campaign.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -167,7 +168,7 @@ class CampaignCard extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: campaign.progress,
                       minHeight: 7,
-                      backgroundColor: AppTheme.softBlue,
+                      backgroundColor: context.colors.softBlue,
                       color: AppTheme.deepBlue,
                     ),
                   ),
@@ -178,11 +179,11 @@ class CampaignCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Terkumpul',
+                          Text(
+                            context.tr('Terkumpul', 'Collected'),
                             style: TextStyle(
                               fontSize: 11,
-                              color: AppTheme.textSecondary,
+                              color: context.colors.textSecondary,
                             ),
                           ),
                           Text(
@@ -198,19 +199,19 @@ class CampaignCard extends StatelessWidget {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text(
-                            'Sisa hari',
+                          Text(
+                            context.tr('Sisa hari', 'Days left'),
                             style: TextStyle(
                               fontSize: 11,
-                              color: AppTheme.textSecondary,
+                              color: context.colors.textSecondary,
                             ),
                           ),
                           Text(
-                            '${campaign.daysLeft} hari lagi',
-                            style: const TextStyle(
+                            context.tr('${campaign.daysLeft} hari lagi', '${campaign.daysLeft} days left'),
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.textPrimary,
+                              color: context.colors.textPrimary,
                             ),
                           ),
                         ],
@@ -251,7 +252,7 @@ class NeedCard extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: AppTheme.softBlue,
+                      color: context.colors.softBlue,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
@@ -284,7 +285,7 @@ class NeedCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: need.progress,
                   minHeight: 7,
-                  backgroundColor: AppTheme.softBlue,
+                  backgroundColor: context.colors.softBlue,
                   color: AppTheme.success,
                 ),
               ),
@@ -293,18 +294,18 @@ class NeedCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Terkumpul ${need.collectedQty}${need.unit} / ${need.targetQty}${need.unit}',
-                    style: const TextStyle(
+                    context.tr('Terkumpul ${need.collectedQty}${need.unit} / ${need.targetQty}${need.unit}', 'Collected ${need.collectedQty}${need.unit} / ${need.targetQty}${need.unit}'),
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
                   ),
                   Text(
-                    '${DummyData.formatRupiah(need.pricePerUnit)}/${need.unit} • ${need.daysLeft} hari lagi',
-                    style: const TextStyle(
+                    context.tr('${DummyData.formatRupiah(need.pricePerUnit)}/${need.unit} • ${need.daysLeft} hari lagi', '${DummyData.formatRupiah(need.pricePerUnit)}/${need.unit} • ${need.daysLeft} days left'),
+                    style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ],

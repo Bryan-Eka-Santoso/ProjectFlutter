@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import '../l10n/app_language.dart';
 import '../models/app_user.dart';
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
@@ -20,14 +21,20 @@ enum AuthStatus {
 /// Pakai di screen: `context.watch<AuthProvider>().user` untuk data akun,
 /// `context.read<AuthProvider>().signOut()` untuk aksi.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({AuthService? authService, UserService? userService})
-    : _authService = authService ?? AuthService(),
-      _userService = userService ?? UserService() {
+  AuthProvider({
+    AuthService? authService,
+    UserService? userService,
+    this.onSettingsLoaded,
+  }) : _authService = authService ?? AuthService(),
+       _userService = userService ?? UserService() {
     _authSub = _authService.authStateChanges().listen(_onAuthChanged);
   }
 
   final AuthService _authService;
   final UserService _userService;
+
+  /// Dipanggil setiap pengaturan akun dari Firestore dimuat / berubah.
+  final void Function(UserSettings settings)? onSettingsLoaded;
   final Completer<void> _ready = Completer<void>();
   StreamSubscription<User?>? _authSub;
   StreamSubscription<AppUser?>? _userSub;
@@ -60,6 +67,7 @@ class AuthProvider extends ChangeNotifier {
           : AuthStatus.unverified;
       _userSub = _userService.watchUser(firebaseUser.uid).listen((appUser) {
         _user = appUser;
+        if (appUser != null) onSettingsLoaded?.call(appUser.settings);
         notifyListeners();
       }, onError: (Object e) => debugPrint('Gagal memuat data user: $e'));
     }
@@ -73,6 +81,7 @@ class AuthProvider extends ChangeNotifier {
     required String email,
     required String phone,
     required String password,
+    UserSettings settings = const UserSettings(),
   }) async {
     final firebaseUser = await _authService.register(
       email: email,
@@ -80,12 +89,22 @@ class AuthProvider extends ChangeNotifier {
       name: name,
     );
     await _userService.createUser(
-      AppUser(uid: firebaseUser.uid, name: name, email: email, phone: phone),
+      AppUser(
+        uid: firebaseUser.uid,
+        name: name,
+        email: email,
+        phone: phone,
+        settings: settings,
+      ),
     );
   }
 
   /// Login lalu mengembalikan `true` kalau email sudah diverifikasi.
-  Future<bool> signIn({required String email, required String password}) async {
+  Future<bool> signIn({
+    required String email,
+    required String password,
+    UserSettings settings = const UserSettings(),
+  }) async {
     final firebaseUser = await _authService.signIn(
       email: email,
       password: password,
@@ -98,6 +117,7 @@ class AuthProvider extends ChangeNotifier {
           uid: firebaseUser.uid,
           name: firebaseUser.displayName ?? email.split('@').first,
           email: email,
+          settings: settings,
         ),
       );
     }
@@ -146,7 +166,10 @@ class AuthProvider extends ChangeNotifier {
 
   String _requireUid() {
     final id = uid;
-    if (id == null) throw const AuthFailure('Kamu belum login.');
+    if (id == null)
+      throw AuthFailure(
+        AppStrings.tr('Kamu belum login.', 'You are not signed in.'),
+      );
     return id;
   }
 

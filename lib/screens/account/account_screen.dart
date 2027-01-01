@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../models/app_user.dart';
 import '../../providers/auth_provider.dart';
@@ -26,9 +27,13 @@ class _AccountScreenState extends State<AccountScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Gagal mengganti mode: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.tr('Gagal mengganti mode: $e', 'Failed to switch mode: $e'),
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _isSwitchingRole = false);
     }
@@ -38,17 +43,22 @@ class _AccountScreenState extends State<AccountScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Keluar dari akun?'),
-        content: const Text('Kamu perlu masuk lagi untuk memakai Bantu Kita.'),
+        title: Text(context.tr('Keluar dari akun?', 'Sign out?')),
+        content: Text(
+          context.tr(
+            'Kamu perlu masuk lagi untuk memakai Bantu Kita.',
+            'You will need to sign in again to use Bantu Kita.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
+            child: Text(context.tr('Batal', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Keluar'),
+            child: Text(context.tr('Keluar', 'Sign Out')),
           ),
         ],
       ),
@@ -65,7 +75,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final user = auth.user;
     final isOrphanageMode = user?.isOrphanage ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text('Akun')),
+      appBar: AppBar(title: Text(context.tr('Akun', 'Account'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -98,11 +108,14 @@ class _AccountScreenState extends State<AccountScreen> {
                         const SizedBox(height: 2),
                         Text(
                           isOrphanageMode
-                              ? 'Mode Akun Panti Asuhan'
+                              ? context.tr(
+                                  'Mode Akun Panti Asuhan',
+                                  'Orphanage Account Mode',
+                                )
                               : auth.email,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: AppTheme.textSecondary,
+                            color: context.colors.textSecondary,
                           ),
                         ),
                       ],
@@ -117,7 +130,11 @@ class _AccountScreenState extends State<AccountScreen> {
                             : '/edit-account',
                       );
                     },
-                    child: Text(isOrphanageMode ? 'Lihat Profil' : 'Edit'),
+                    child: Text(
+                      isOrphanageMode
+                          ? context.tr('Lihat Profil', 'View Profile')
+                          : 'Edit',
+                    ),
                   ),
                 ],
               ),
@@ -126,12 +143,18 @@ class _AccountScreenState extends State<AccountScreen> {
           const SizedBox(height: 10),
           Card(
             child: SwitchListTile(
-              title: const Text(
-                'Beralih ke Mode Panti Asuhan',
+              title: Text(
+                context.tr(
+                  'Beralih ke Mode Panti Asuhan',
+                  'Switch to Orphanage Mode',
+                ),
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              subtitle: const Text(
-                'Kelola profil, postingan, dan kebutuhan panti',
+              subtitle: Text(
+                context.tr(
+                  'Kelola profil, postingan, dan kebutuhan panti',
+                  'Manage the orphanage profile, posts, and needs',
+                ),
                 style: TextStyle(fontSize: 12),
               ),
               value: isOrphanageMode,
@@ -146,14 +169,18 @@ class _AccountScreenState extends State<AccountScreen> {
               children: [
                 ListTile(
                   leading: const Icon(Icons.edit_outlined),
-                  title: const Text('Edit Informasi Akun'),
+                  title: Text(
+                    context.tr('Edit Informasi Akun', 'Edit Account Info'),
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.pushNamed(context, '/edit-account'),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.home_work_outlined),
-                  title: const Text('Profil Panti Asuhan'),
+                  title: Text(
+                    context.tr('Profil Panti Asuhan', 'Orphanage Profile'),
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () =>
                       Navigator.pushNamed(context, '/orphanage-profile'),
@@ -161,14 +188,19 @@ class _AccountScreenState extends State<AccountScreen> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
-                  title: const Text('Pengaturan'),
+                  title: Text(context.tr('Pengaturan', 'Settings')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.pushNamed(context, '/settings'),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.verified_user_outlined),
-                  title: const Text('Akuntabilitas & Transparansi'),
+                  title: Text(
+                    context.tr(
+                      'Akuntabilitas & Transparansi',
+                      'Accountability & Transparency',
+                    ),
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.pushNamed(
                     context,
@@ -179,16 +211,21 @@ class _AccountScreenState extends State<AccountScreen> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.info_outline_rounded),
-                  title: const Text('Tentang Bantu Kita'),
+                  title: Text(
+                    context.tr('Tentang Bantu Kita', 'About Bantu Kita'),
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
                     showAboutDialog(
                       context: context,
                       applicationName: 'Bantu Kita',
                       applicationVersion: '1.0.0',
-                      children: const [
+                      children: [
                         Text(
-                          'Aplikasi donasi dan kepedulian sosial untuk menghubungkan donatur, relawan, dan panti asuhan secara transparan.',
+                          context.tr(
+                            'Aplikasi donasi dan kepedulian sosial untuk menghubungkan donatur, relawan, dan panti asuhan secara transparan.',
+                            'A donation and social care app that transparently connects donors, volunteers, and orphanages.',
+                          ),
                         ),
                       ],
                     );
@@ -205,7 +242,7 @@ class _AccountScreenState extends State<AccountScreen> {
               side: const BorderSide(color: Colors.red),
             ),
             icon: const Icon(Icons.logout_rounded),
-            label: const Text('Keluar'),
+            label: Text(context.tr('Keluar', 'Sign Out')),
           ),
         ],
       ),

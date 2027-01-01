@@ -35,6 +35,7 @@ import '../screens/orphanage/orphanage_profile_screen.dart';
 class AppRoutes {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
+      case '/':
       case '/splash':
         return MaterialPageRoute(builder: (_) => const SplashScreen());
       case '/onboarding':

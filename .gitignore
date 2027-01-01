@@ -52,3 +52,8 @@ google-services.json
 GoogleService-Info.plist
 firebase_options.dart
 service-account*.json
+
+# Tes Firestore rules (Node)
+firestore-tests/node_modules/
+firestore-debug.log
+ui-debug.log

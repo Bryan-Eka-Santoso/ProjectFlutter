@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
@@ -12,14 +13,14 @@ class OrphanageNeedDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kebutuhan Panti')),
+      appBar: AppBar(title: Text(context.tr('Kebutuhan Panti', 'Orphanage Need'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Container(
             height: 180,
             decoration: BoxDecoration(
-              color: AppTheme.softBlue,
+              color: context.colors.softBlue,
               borderRadius: BorderRadius.circular(16),
             ),
             child: const Icon(
@@ -29,7 +30,7 @@ class OrphanageNeedDetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          VerifiedBadge(label: '${need.orphanageName} Terverifikasi'),
+          VerifiedBadge(label: context.tr('${need.orphanageName} Terverifikasi', '${need.orphanageName} Verified')),
           const SizedBox(height: 6),
           Text(
             '${need.title}\n${need.period}',
@@ -38,17 +39,17 @@ class OrphanageNeedDetailScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.location_on_outlined,
                 size: 16,
-                color: AppTheme.textSecondary,
+                color: context.colors.textSecondary,
               ),
               const SizedBox(width: 4),
               Text(
                 need.location,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
-                  color: AppTheme.textSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
             ],
@@ -59,7 +60,7 @@ class OrphanageNeedDetailScreen extends StatelessWidget {
             child: LinearProgressIndicator(
               value: need.progress,
               minHeight: 8,
-              backgroundColor: AppTheme.softBlue,
+              backgroundColor: context.colors.softBlue,
               color: AppTheme.success,
             ),
           ),
@@ -68,12 +69,12 @@ class OrphanageNeedDetailScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Terkumpul ${need.collectedQty}${need.unit} dari ${need.targetQty}${need.unit}',
+                context.tr('Terkumpul ${need.collectedQty}${need.unit} dari ${need.targetQty}${need.unit}', 'Collected ${need.collectedQty}${need.unit} of ${need.targetQty}${need.unit}'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               Text(
-                '${need.daysLeft} Hari Lagi',
-                style: const TextStyle(color: AppTheme.textSecondary),
+                context.tr('${need.daysLeft} Hari Lagi', '${need.daysLeft} Days Left'),
+                style: TextStyle(color: context.colors.textSecondary),
               ),
             ],
           ),
@@ -84,7 +85,7 @@ class OrphanageNeedDetailScreen extends StatelessWidget {
                 Icons.sell_outlined,
                 color: AppTheme.deepBlue,
               ),
-              title: const Text('Estimasi Harga Satuan'),
+              title: Text(context.tr('Estimasi Harga Satuan', 'Estimated Unit Price')),
               trailing: Text(
                 '${DummyData.formatRupiah(need.pricePerUnit)}/${need.unit}',
                 style: const TextStyle(
@@ -103,7 +104,7 @@ class OrphanageNeedDetailScreen extends StatelessWidget {
                 arguments: DummyData.campaigns[1],
               );
             },
-            child: const Text('Bantu Penuhi Kebutuhan'),
+            child: Text(context.tr('Bantu Penuhi Kebutuhan', 'Help Fulfill This Need')),
           ),
         ],
       ),

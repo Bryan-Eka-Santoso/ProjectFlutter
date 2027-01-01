@@ -1,0 +1,13 @@
+{
+  "name": "bantukita-firestore-tests",
+  "private": true,
+  "description": "Tes Firestore Security Rules Bantu Kita (jalan di Firebase Emulator).",
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-bantukita \"node --test rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0"
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 
@@ -34,7 +35,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pembayaran QRIS')),
+      appBar: AppBar(title: Text(context.tr('Pembayaran QRIS', 'QRIS Payment'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -43,17 +44,17 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const Text(
-                    'QR Code Standar Pembayaran Nasional',
+                  Text(
+                    context.tr('QR Code Standar Pembayaran Nasional', 'National Standard Payment QR Code'),
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Scan QR Code menggunakan aplikasi e-wallet / m-banking',
+                  Text(
+                    context.tr('Scan QR Code menggunakan aplikasi e-wallet / m-banking', 'Scan the QR code with your e-wallet / m-banking app'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -61,22 +62,22 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                     width: 210,
                     height: 210,
                     decoration: BoxDecoration(
-                      color: AppTheme.softBlue,
+                      color: context.colors.softBlue,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.border),
+                      border: Border.all(color: context.colors.border),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.qr_code_2_rounded,
                       size: 164,
-                      color: AppTheme.textPrimary,
+                      color: context.colors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text(
-                    'Total Pembayaran',
+                  Text(
+                    context.tr('Total Pembayaran', 'Total Payment'),
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -89,13 +90,13 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Chip(
+                  Chip(
                     avatar: Icon(
                       Icons.timer_outlined,
                       size: 16,
                       color: AppTheme.warning,
                     ),
-                    label: Text('Batas Pembayaran: 00:05:00'),
+                    label: Text(context.tr('Batas Pembayaran: 00:05:00', 'Payment Deadline: 00:05:00')),
                   ),
                 ],
               ),
@@ -113,7 +114,7 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                       strokeWidth: 2.5,
                     ),
                   )
-                : const Text('Cek Status Pembayaran'),
+                : Text(context.tr('Cek Status Pembayaran', 'Check Payment Status')),
           ),
         ],
       ),

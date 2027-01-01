@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
+import '../../models/app_user.dart';
+import '../../providers/settings_provider.dart';
 import '../../services/app_prefs.dart';
 import '../../theme/app_theme.dart';
 
@@ -14,12 +17,24 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
   int _currentPage = 0;
-  bool _isEnglish = false;
 
   Future<void> _goToLogin() async {
     await context.read<AppPrefs>().markOnboardingSeen();
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, '/login');
+  }
+
+  bool get _isEnglish => context.isEnglish;
+
+  void _toggleLanguage() {
+    final settings = context.read<SettingsProvider>();
+    settings.update(
+      UserSettings(
+        language: _isEnglish ? 'id' : 'en',
+        darkMode: settings.darkMode,
+        anonDefault: settings.anonDefault,
+      ),
+    );
   }
 
   List<({String title, String subtitle, IconData icon})> get _slides {
@@ -88,12 +103,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () => setState(() => _isEnglish = !_isEnglish),
+                    onPressed: _toggleLanguage,
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 36),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      side: const BorderSide(color: AppTheme.border),
-                      foregroundColor: AppTheme.textPrimary,
+                      side: BorderSide(color: context.colors.border),
+                      foregroundColor: context.colors.textPrimary,
                     ),
                     icon: const Icon(Icons.language_rounded, size: 18),
                     label: Text(_isEnglish ? 'English' : 'Indonesia'),
@@ -119,8 +134,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Container(
                           width: 180,
                           height: 180,
-                          decoration: const BoxDecoration(
-                            color: AppTheme.softBlue,
+                          decoration: BoxDecoration(
+                            color: context.colors.softBlue,
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -133,10 +148,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           slide.title,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.textPrimary,
+                            color: context.colors.textPrimary,
                             height: 1.25,
                           ),
                         ),
@@ -144,9 +159,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Text(
                           slide.subtitle,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
-                            color: AppTheme.textSecondary,
+                            color: context.colors.textSecondary,
                             height: 1.5,
                           ),
                         ),
@@ -167,7 +182,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     decoration: BoxDecoration(
                       color: _currentPage == index
                           ? AppTheme.deepBlue
-                          : AppTheme.border,
+                          : context.colors.border,
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
