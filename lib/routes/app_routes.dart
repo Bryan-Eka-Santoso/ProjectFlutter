@@ -65,11 +65,13 @@ class AppRoutes {
           builder: (_) => DonationDetailScreen(campaign: campaign),
         );
       case '/fund-usage':
-        final campaign =
-            (settings.arguments as DonationCampaign?) ??
-            DummyData.campaigns.first;
+        final arg = settings.arguments;
         return MaterialPageRoute(
-          builder: (_) => FundUsageScreen(campaign: campaign),
+          builder: (_) => arg is DonationCampaign
+            ? FundUsageScreen(campaign: arg)
+            : (arg is String && arg.isNotEmpty
+              ? FundUsageScreen(targetId: arg)
+              : const CampaignTransparencyPickerScreen()),
         );
       case '/fund-disbursement':
         final campaign =
@@ -126,17 +128,21 @@ class AppRoutes {
         );
       case '/orphanage-profile':
         return MaterialPageRoute(
-          builder: (_) => const OrphanageProfileScreen(),
+          builder: (_) => OrphanageProfileScreen(
+            orphanageId: settings.arguments is String ? settings.arguments as String : null,
+          ),
         );
       case '/orphanage-need':
-        final need =
-            (settings.arguments as OrphanageNeed?) ??
-            DummyData.orphanageNeeds.first;
-        return MaterialPageRoute(
-          builder: (_) => OrphanageNeedDetailScreen(need: need),
-        );
+        final args = settings.arguments;
+        final id = args is OrphanageNeed ? args.id : (args is String ? args : null);
+        return MaterialPageRoute(builder: (_) => id == null || id.isEmpty
+          ? Scaffold(appBar: AppBar(title: const Text('Kebutuhan Panti')),
+              body: const Center(child: Text('Pilih kebutuhan terlebih dahulu.')))
+          : OrphanageNeedDetailScreen(needId: id));
       case '/create-post':
-        return MaterialPageRoute(builder: (_) => const CreatePostScreen());
+        return MaterialPageRoute(builder: (_) => CreatePostScreen(
+          orphanageId: settings.arguments is String ? settings.arguments as String : null,
+        ));
       case '/chat-detail':
         final thread =
             (settings.arguments as ChatThread?) ?? DummyData.directChats.first;
