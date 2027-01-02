@@ -14,6 +14,7 @@ import {
   getDoc,
   increment,
   setDoc,
+  Timestamp,
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
@@ -46,6 +47,18 @@ const newUser = (overrides = {}) => ({
   walletBalance: 0,
   settings: { lang: 'id', darkMode: false, anonDefault: false },
   ...overrides,
+});
+
+const hariKe = (hari) => Timestamp.fromMillis(Date.now() + hari * 86400000);
+
+const pencairan = (overrides = {}) => ({
+  campaignId: 'c1', amount: 100000, description: 'Tahap 1', date: hariKe(-1),
+  receiptUrl: '', receiptBase64: 'bukti-foto', ...overrides,
+});
+
+const laporan = (overrides = {}) => ({
+  campaignId: 'c1', title: 'Belanja seragam', description: 'Sudah dibagikan',
+  date: hariKe(-1), photoUrls: [], photoBase64: '', ...overrides,
 });
 
 beforeEach(async () => {
@@ -227,9 +240,82 @@ describe('panti asuhan', () => {
   });
 
   test('pencairan dana hanya oleh penyelenggara kampanye', async () => {
-    const d = { campaignId: 'c1', amount: 100000, description: 'Tahap 1' };
-    await assertSucceeds(setDoc(doc(db('budi'), 'disbursements/x1'), d));
-    await assertFails(setDoc(doc(db('ani'), 'disbursements/x2'), d));
+    await assertSucceeds(setDoc(doc(db('budi'), 'disbursements/x1'), pencairan()));
+    await assertFails(setDoc(doc(db('ani'), 'disbursements/x2'), pencairan()));
+  });
+
+  test('pencairan wajib ada bukti, tanggal tidak boleh di masa depan', async () => {
+    const budi = db('budi');
+    await assertFails(setDoc(doc(budi, 'disbursements/x3'), pencairan({ receiptBase64: '' })));
+    const { receiptBase64, ...tanpaBukti } = pencairan();
+    await assertFails(setDoc(doc(budi, 'disbursements/x4'), tanpaBukti));
+    await assertFails(setDoc(doc(budi, 'disbursements/x5'), pencairan({ date: hariKe(7) })));
+    await assertFails(setDoc(doc(budi, 'disbursements/x6'), pencairan({ amount: -5 })));
+  });
+
+  test('kampanye atas nama panti: pemilik panti boleh mencatat pencairan & laporan', async () => {
+    await seed('campaigns/c2', {
+      title: 'Seragam Sekolah', organizerId: 'panti1', collected: 300000, donorCount: 3,
+    });
+    await assertSucceeds(setDoc(doc(db('budi'), 'disbursements/x7'), pencairan({ campaignId: 'c2' })));
+    await assertSucceeds(setDoc(doc(db('budi'), 'activity_reports/r1'), laporan({ campaignId: 'c2' })));
+    await assertFails(setDoc(doc(db('ani'), 'disbursements/x8'), pencairan({ campaignId: 'c2' })));
+    await assertFails(setDoc(doc(db('ani'), 'activity_reports/r2'), laporan({ campaignId: 'c2' })));
+  });
+
+  test('buat kampanye atas nama panti hanya oleh pemiliknya', async () => {
+    const c = { title: 'Buku', organizerId: 'panti1', collected: 0, donorCount: 0, target: 500000 };
+    await assertSucceeds(setDoc(doc(db('budi'), 'campaigns/c3'), c));
+    await assertFails(setDoc(doc(db('ani'), 'campaigns/c4'), c));
+  });
+
+  test('foto base64 lebih dari 560.000 karakter ditolak', async () => {
+    const post = { orphanageId: 'panti1', type: 'post', description: 'Kegiatan', mediaUrls: [] };
+    await assertSucceeds(setDoc(doc(db('budi'), 'posts/p3'), { ...post, photoBase64: 'a'.repeat(1000) }));
+    await assertFails(setDoc(doc(db('budi'), 'posts/p4'), { ...post, photoBase64: 'a'.repeat(560001) }));
+    await assertFails(setDoc(doc(db('budi'), 'activity_reports/r3'),
+      laporan({ photoBase64: 'a'.repeat(560001) })));
+  });
+});
+
+describe('transparansi DEMO', () => {
+  const demo = (overrides = {}) => ({
+    ownerUid: 'budi', organizerId: 'budi', isDemo: true, title: '[DEMO] Transparansi',
+    collected: 500000, target: 1000000, donorCount: 10, ...overrides,
+  });
+
+  beforeEach(async () => {
+    await seed('users/budi', newUser({ name: 'Budi', email: 'budi@example.com', role: 'orphanage' }));
+  });
+
+  test('akun Panti bisa membuka DEMO miliknya sendiri', async () => {
+    await assertSucceeds(setDoc(doc(db('budi'), 'gilbert_transparency_demos/budi'), demo()));
+    await assertSucceeds(getDoc(doc(db('budi'), 'gilbert_transparency_demos/budi')));
+    await assertFails(getDoc(doc(db('ani'), 'gilbert_transparency_demos/budi')));
+  });
+
+  test('akun Donatur dan angka dana palsu ditolak', async () => {
+    await assertFails(setDoc(doc(db('ani'), 'gilbert_transparency_demos/ani'),
+      demo({ ownerUid: 'ani', organizerId: 'ani' })));
+    await assertFails(setDoc(doc(db('budi'), 'gilbert_transparency_demos/budi'),
+      demo({ collected: 99000000 })));
+    await assertFails(setDoc(doc(db('ani'), 'gilbert_transparency_demos/budi'), demo()));
+  });
+
+  test('pencairan & laporan DEMO hanya di DEMO milik sendiri', async () => {
+    await seed('gilbert_transparency_demos/budi', demo());
+    const d = pencairan({ campaignId: 'budi', isDemo: true });
+    const r = laporan({ campaignId: 'budi', isDemo: true });
+    await assertSucceeds(setDoc(doc(db('budi'), 'gilbert_transparency_demos/budi/disbursements/x1'), d));
+    await assertSucceeds(setDoc(doc(db('budi'), 'gilbert_transparency_demos/budi/activity_reports/r1'), r));
+    await assertFails(setDoc(doc(db('ani'), 'gilbert_transparency_demos/budi/disbursements/x2'), d));
+    await assertFails(setDoc(doc(db('budi'), 'gilbert_transparency_demos/budi/disbursements/x3'),
+      { ...d, amount: 600000 }));
+  });
+
+  test('DEMO tidak bisa diubah setelah dibuat', async () => {
+    await seed('gilbert_transparency_demos/budi', demo());
+    await assertFails(updateDoc(doc(db('budi'), 'gilbert_transparency_demos/budi'), { collected: 900000 }));
   });
 });
 
