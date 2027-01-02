@@ -48,10 +48,45 @@ service cloud.firestore {
         && get(docPath('orphanages', orphanageId)).data.ownerUid == request.auth.uid;
     }
 
+    // Penyelenggara kampanye: `organizerId` berisi uid user sendiri,
+    // atau id panti yang dimiliki user (masukan Gilbert).
+    function isOrganizer(organizerId) {
+      return signedIn()
+        && organizerId is string
+        && (organizerId == request.auth.uid || ownsOrphanage(organizerId));
+    }
+
     function organizesCampaign(campaignId) {
       return signedIn()
         && exists(docPath('campaigns', campaignId))
-        && get(docPath('campaigns', campaignId)).data.organizerId == request.auth.uid;
+        && isOrganizer(get(docPath('campaigns', campaignId)).data.organizerId);
+    }
+
+    // Foto base64 disimpan langsung di dokumen (paket Spark, tanpa Storage).
+    // Batas 560.000 karakter supaya dokumen tetap di bawah 1 MiB.
+    // Field boleh tidak ada (dokumen lama / tanpa foto).
+    function photoOk(field) {
+      return !data().keys().hasAny([field])
+        || (data()[field] is string && data()[field].size() <= 560000);
+    }
+
+    function requiredPhoto(field) {
+      return data()[field] is string
+        && data()[field].size() > 0
+        && data()[field].size() <= 560000;
+    }
+
+    // Tanggal kegiatan / pencairan tidak boleh di masa depan.
+    // Toleransi 1 hari untuk jam HP yang sedikit lebih cepat.
+    function notFuture(value) {
+      return value is timestamp
+        && value <= request.time + duration.value(1, 'd');
+    }
+
+    function textOk(value, maxChars) {
+      return value is string
+        && value.size() > 0
+        && value.size() <= maxChars;
     }
 
     // Donasi `donationId` berubah dari pending -> paid di batch yang sama,
@@ -104,14 +139,13 @@ service cloud.firestore {
       allow create, update: if isOwner(uid)
         && data().role in ['donor', 'orphanage'];
       allow delete: if false;
-    }
 
+    }
     // ---------- Donasi & pembayaran (Matthew) ----------
 
     match /campaigns/{campaignId} {
       allow read: if signedIn();
-      allow create: if signedIn()
-        && data().organizerId == request.auth.uid
+      allow create: if isOrganizer(data().organizerId)
         && data().collected == 0
         && data().donorCount == 0;
       // Penyelenggara boleh mengubah isi kampanye, tapi bukan angka donasi.
@@ -170,18 +204,22 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
         && data().ownerUid == request.auth.uid
-        && data().verified == false;
+        && data().verified == false
+        && photoOk('photoBase64');
       allow update: if ownsOrphanage(orphanageId)
-        && !changedKeys().hasAny(['ownerUid', 'verified']);
+        && !changedKeys().hasAny(['ownerUid', 'verified'])
+        && photoOk('photoBase64');
       allow delete: if false;
     }
 
     match /needs/{needId} {
       allow read: if signedIn();
       allow create: if ownsOrphanage(data().orphanageId)
-        && data().collectedQty == 0;
+        && data().collectedQty == 0
+        && photoOk('photoBase64');
       allow update: if (ownsOrphanage(resource.data.orphanageId)
-          && !changedKeys().hasAny(['orphanageId', 'collectedQty', 'lastDonationId']))
+          && !changedKeys().hasAny(['orphanageId', 'collectedQty', 'lastDonationId'])
+          && photoOk('photoBase64'))
         || (signedIn()
           && onlyChanges(['collectedQty', 'lastDonationId'])
           && donationJustPaid(data().lastDonationId, 'need', needId)
@@ -191,16 +229,22 @@ service cloud.firestore {
 
     match /posts/{postId} {
       allow read: if signedIn();
-      allow create: if ownsOrphanage(data().orphanageId);
+      allow create: if ownsOrphanage(data().orphanageId)
+        && photoOk('photoBase64');
       allow update: if ownsOrphanage(resource.data.orphanageId)
-        && !changedKeys().hasAny(['orphanageId']);
+        && !changedKeys().hasAny(['orphanageId'])
+        && photoOk('photoBase64');
       allow delete: if ownsOrphanage(resource.data.orphanageId);
     }
 
     match /disbursements/{id} {
       allow read: if signedIn();
+      // Pencairan wajib punya bukti (foto tanda terima) dan tanggal.
       allow create: if organizesCampaign(data().campaignId)
-        && isPositiveInt(data().amount);
+        && isPositiveInt(data().amount)
+        && textOk(data().description, 2000)
+        && notFuture(data().date)
+        && requiredPhoto('receiptBase64');
       allow update: if organizesCampaign(resource.data.campaignId)
         && !changedKeys().hasAny(['campaignId']);
       allow delete: if organizesCampaign(resource.data.campaignId);
@@ -208,10 +252,61 @@ service cloud.firestore {
 
     match /activity_reports/{id} {
       allow read: if signedIn();
-      allow create: if organizesCampaign(data().campaignId);
+      allow create: if organizesCampaign(data().campaignId)
+        && textOk(data().title, 200)
+        && textOk(data().description, 2000)
+        && notFuture(data().date)
+        && photoOk('photoBase64');
       allow update: if organizesCampaign(resource.data.campaignId)
-        && !changedKeys().hasAny(['campaignId']);
+        && !changedKeys().hasAny(['campaignId'])
+        && photoOk('photoBase64');
       allow delete: if organizesCampaign(resource.data.campaignId);
+    }
+
+    // Mode DEMO transparansi (Gilbert): kampanye simulasi pribadi milik
+    // akun Panti, terpisah dari kampanye asli. Dokumen id = uid pemilik.
+    // Hanya pemilik yang bisa membaca dan menulis. Angka dana tetap
+    // (Rp500.000, 10 donatur) supaya tidak bisa dipakai memalsukan data.
+    match /gilbert_transparency_demos/{uid} {
+      function ownsDemo() {
+        return isOwner(uid)
+          && get(docPath('gilbert_transparency_demos', uid)).data.isDemo == true;
+      }
+
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && get(docPath('users', uid)).data.role == 'orphanage'
+        && data().ownerUid == uid
+        && data().organizerId == uid
+        && data().isDemo == true
+        && data().collected == 500000
+        && data().donorCount == 10;
+      allow update, delete: if false;
+
+      match /disbursements/{id} {
+        allow read: if isOwner(uid);
+        allow create: if ownsDemo()
+          && data().isDemo == true
+          && data().campaignId == uid
+          && isPositiveInt(data().amount)
+          && data().amount <= 500000
+          && textOk(data().description, 2000)
+          && notFuture(data().date)
+          && requiredPhoto('receiptBase64');
+        allow update, delete: if false;
+      }
+
+      match /activity_reports/{id} {
+        allow read: if isOwner(uid);
+        allow create: if ownsDemo()
+          && data().isDemo == true
+          && data().campaignId == uid
+          && textOk(data().title, 200)
+          && textOk(data().description, 2000)
+          && notFuture(data().date)
+          && photoOk('photoBase64');
+        allow update, delete: if false;
+      }
     }
 
     // ---------- Pesan & notifikasi (Bryan) ----------

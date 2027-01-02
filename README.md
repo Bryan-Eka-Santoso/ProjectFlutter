@@ -116,6 +116,10 @@ Aturan ada di `firestore.rules` dan mengikuti kontrak data di dokumen pembagian 
 - **Saldo dompet** (`users.walletBalance`) hanya bisa berubah dalam satu batch bersama dokumen baru di `wallet_transactions`, dengan `lastWalletTxId` diisi id transaksi tersebut dan nominal yang sama.
 - **Dana terkumpul** (`campaigns.collected`/`donorCount`, `needs.collectedQty`) hanya bisa bertambah dalam satu batch yang juga mengubah donasi dari `pending` ke `paid`, dengan `lastDonationId` diisi id donasi tersebut.
 - `orphanages.verified` hanya bisa diubah dari Firebase Console.
+- **Penyelenggara kampanye** (`campaigns.organizerId`) boleh berisi uid user sendiri atau id panti milik user. Keduanya bisa mencatat pencairan dan laporan kegiatan.
+- **Pencairan dana** wajib punya foto bukti (`receiptBase64`) dan `date` yang tidak di masa depan.
+- **Foto base64** (`photoBase64`, `receiptBase64`) maksimal 560.000 karakter supaya dokumen tetap di bawah 1 MiB.
+- **Mode DEMO transparansi** (`gilbert_transparency_demos/{uid}`) hanya untuk akun Panti, hanya bisa dibaca pemiliknya, dan angkanya tetap (Rp500.000, 10 donatur).
 - Koleksi yang belum terdaftar di `firestore.rules` otomatis ditolak.
 
 Contoh batch bayar donasi pakai dompet ada di `firestore-tests/rules.test.js` (tes *"bayar pakai dompet"*).
