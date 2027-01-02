@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 
@@ -17,7 +18,7 @@ class PaymentSuccessScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Status Pembayaran'),
+        title: Text(context.tr('Status Pembayaran', 'Payment Status')),
         automaticallyImplyLeading: false,
       ),
       body: Padding(
@@ -25,9 +26,9 @@ class PaymentSuccessScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const CircleAvatar(
+            CircleAvatar(
               radius: 44,
-              backgroundColor: Color(0xFFECFDF3),
+              backgroundColor: AppTheme.success.withValues(alpha: 0.15),
               child: Icon(
                 Icons.check_circle_rounded,
                 size: 56,
@@ -35,15 +36,15 @@ class PaymentSuccessScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'Terima Kasih!',
+            Text(
+              context.tr('Terima Kasih!', 'Thank You!'),
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Pembayaran Berhasil.\nDonasi Anda akan segera disalurkan.',
+            Text(
+              context.tr('Pembayaran Berhasil.\nDonasi Anda akan segera disalurkan.', 'Payment Successful.\nYour donation will be delivered soon.'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
+              style: TextStyle(fontSize: 14, color: context.colors.textSecondary),
             ),
             const SizedBox(height: 24),
             Card(
@@ -53,9 +54,9 @@ class PaymentSuccessScreen extends StatelessWidget {
                   children: [
                     Text(
                       campaign.organizer,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.textSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -89,12 +90,12 @@ class PaymentSuccessScreen extends StatelessWidget {
                   (route) => false,
                 );
               },
-              child: const Text('Kembali ke Beranda'),
+              child: Text(context.tr('Kembali ke Beranda', 'Back to Home')),
             ),
             const SizedBox(height: 10),
             OutlinedButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Donasi Lagi'),
+              child: Text(context.tr('Donasi Lagi', 'Donate Again')),
             ),
           ],
         ),

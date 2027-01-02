@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../theme/app_theme.dart';
 
 /// Menggantikan NOTIFIKASIPEMBERITAHUAN & NOTIFIKASIKABAR dalam 1 layar dengan TabBar.
@@ -11,13 +12,13 @@ class NotificationScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Notifikasi'),
-          bottom: const TabBar(
+          title: Text(context.tr('Notifikasi', 'Notifications')),
+          bottom: TabBar(
             labelColor: AppTheme.deepBlue,
             indicatorColor: AppTheme.deepBlue,
             tabs: [
-              Tab(text: 'Pemberitahuan'),
-              Tab(text: 'Pengumuman'),
+              Tab(text: context.tr('Pemberitahuan', 'Updates')),
+              Tab(text: context.tr('Pengumuman', 'Announcements')),
             ],
           ),
         ),
@@ -118,9 +119,9 @@ class _NotificationList extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     item.time,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
-                      color: AppTheme.textSecondary,
+                      color: context.colors.textSecondary,
                     ),
                   ),
                 ],

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
+import '../../providers/settings_provider.dart';
 import '../../theme/app_theme.dart';
 
 /// Menggantikan DOASELENGKAPNYA2 & DOASELENGKAPNYALOAD (Form Pembayaran Donasi).
@@ -15,7 +18,8 @@ class DonationCheckoutScreen extends StatefulWidget {
 class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   final List<int> _presets = [25000, 50000, 100000, 500000, 1500000];
   int _selectedAmount = 100000;
-  bool _isAnonymous = false;
+  // Awalnya mengikuti pengaturan "Donasi sebagai Anonim".
+  late bool _isAnonymous = context.read<SettingsProvider>().anonDefault;
   String _paymentMethod = 'QRIS';
   final TextEditingController _prayerController = TextEditingController();
 
@@ -28,7 +32,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pembayaran Donasi')),
+      appBar: AppBar(title: Text(context.tr('Pembayaran Donasi', 'Donation Payment'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -53,8 +57,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          const Text(
-            'Pilih Nominal Donasi',
+          Text(
+            context.tr('Pilih Nominal Donasi', 'Choose Donation Amount'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
@@ -68,7 +72,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                 selected: selected,
                 selectedColor: AppTheme.deepBlue,
                 labelStyle: TextStyle(
-                  color: selected ? Colors.white : AppTheme.textPrimary,
+                  color: selected ? Colors.white : context.colors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
                 onSelected: (_) => setState(() => _selectedAmount = amount),
@@ -78,29 +82,29 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
           const SizedBox(height: 16),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Sembunyikan nama saya (Donasi Anonim)',
+            title: Text(
+              context.tr('Sembunyikan nama saya (Donasi Anonim)', 'Hide my name (Anonymous Donation)'),
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
             value: _isAnonymous,
             onChanged: (v) => setState(() => _isAnonymous = v),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Sertakan doa dan dukungan (opsional)',
+          Text(
+            context.tr('Sertakan doa dan dukungan (opsional)', 'Add prayers and support (optional)'),
             style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _prayerController,
             maxLines: 3,
-            decoration: const InputDecoration(
-              hintText: 'Tulis doa atau dukungan terbaikmu di sini...',
+            decoration: InputDecoration(
+              hintText: context.tr('Tulis doa atau dukungan terbaikmu di sini...', 'Write your prayers or support here...'),
             ),
           ),
           const SizedBox(height: 18),
-          const Text(
-            'Metode Pembayaran',
+          Text(
+            context.tr('Metode Pembayaran', 'Payment Method'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -112,7 +116,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                     Icons.qr_code_2_rounded,
                     color: AppTheme.deepBlue,
                   ),
-                  title: const Text('QRIS (Semua E-Wallet & Mobile Banking)'),
+                  title: Text(context.tr('QRIS (Semua E-Wallet & Mobile Banking)', 'QRIS (All E-Wallets & Mobile Banking)')),
                   trailing: Icon(
                     _paymentMethod == 'QRIS'
                         ? Icons.radio_button_checked
@@ -127,7 +131,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                     Icons.account_balance_wallet_outlined,
                     color: AppTheme.deepBlue,
                   ),
-                  title: const Text('Dompet Donasimu'),
+                  title: Text(context.tr('Dompet Donasimu', 'Your Donation Wallet')),
                   trailing: Icon(
                     _paymentMethod == 'Dompet'
                         ? Icons.radio_button_checked
@@ -149,7 +153,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
               );
             },
             child: Text(
-              'Lanjut Pembayaran (${DummyData.formatRupiah(_selectedAmount)})',
+              context.tr('Lanjut Pembayaran (${DummyData.formatRupiah(_selectedAmount)})', 'Continue to Payment (${DummyData.formatRupiah(_selectedAmount)})'),
             ),
           ),
         ],

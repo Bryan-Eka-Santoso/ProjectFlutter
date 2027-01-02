@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/app_language.dart';
 import '../../data/dummy_data.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
@@ -26,12 +27,12 @@ class _DonationScreenState extends State<DonationScreen> {
     final campaigns = _filteredCampaigns;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Donasi')),
+      appBar: AppBar(title: Text(context.tr('Donasi', 'Donate'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           SectionHeader(
-            title: 'Kategori Donasi',
+            title: context.tr('Kategori Donasi', 'Donation Categories'),
             actionText: _selectedCategory != null ? 'Reset Filter' : null,
             onAction: _selectedCategory != null
                 ? () => setState(() => _selectedCategory = null)
@@ -89,7 +90,7 @@ class _DonationScreenState extends State<DonationScreen> {
                             : FontWeight.w500,
                         color: selected
                             ? AppTheme.deepBlue
-                            : AppTheme.textPrimary,
+                            : context.colors.textPrimary,
                       ),
                     ),
                   ],
@@ -100,18 +101,18 @@ class _DonationScreenState extends State<DonationScreen> {
           const SizedBox(height: 20),
           SectionHeader(
             title: _selectedCategory == null
-                ? 'Semua Kampanye Donasi'
-                : 'Kategori: $_selectedCategory',
+                ? context.tr('Semua Kampanye Donasi', 'All Donation Campaigns')
+                : context.tr('Kategori: $_selectedCategory', 'Category: $_selectedCategory'),
           ),
           const SizedBox(height: 10),
           if (campaigns.isEmpty)
-            const Card(
+            Card(
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Center(
                   child: Text(
-                    'Belum ada kampanye di kategori ini.',
-                    style: TextStyle(color: AppTheme.textSecondary),
+                    context.tr('Belum ada kampanye di kategori ini.', 'No campaigns in this category yet.'),
+                    style: TextStyle(color: context.colors.textSecondary),
                   ),
                 ),
               ),

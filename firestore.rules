@@ -1,10 +1,18 @@
 rules_version = '2';
 
 // Aturan keamanan Firestore Bantu Kita.
-// Pemilik file: Vincent. Anggota lain menambahkan aturan koleksinya
-// di bagian bawah lewat Pull Request.
+// Pemilik file: Vincent. Kalau struktur koleksi berubah, kabari Vincent
+// atau ubah aturannya lewat Pull Request, lalu jalankan tes rules
+// (lihat README bagian "Tes Security Rules").
+//
+// Project ini memakai paket Spark (tanpa Cloud Functions), jadi angka
+// penting (saldo dompet, dana terkumpul) diubah dari app. Aturan di bawah
+// memastikan angka itu hanya bisa berubah bersama transaksi yang cocok
+// dalam satu batch / transaction Firestore yang sama.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ---------- Helper umum ----------
 
     function signedIn() {
       return request.auth != null;
@@ -14,21 +22,79 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    function data() {
+      return request.resource.data;
+    }
+
     function changedKeys() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
+
+    function onlyChanges(keys) {
+      return changedKeys().hasOnly(keys);
+    }
+
+    function isPositiveInt(value) {
+      return value is int && value > 0;
+    }
+
+    function docPath(collection, id) {
+      return /databases/$(database)/documents/$(collection)/$(id);
+    }
+
+    function ownsOrphanage(orphanageId) {
+      return signedIn()
+        && exists(docPath('orphanages', orphanageId))
+        && get(docPath('orphanages', orphanageId)).data.ownerUid == request.auth.uid;
+    }
+
+    function organizesCampaign(campaignId) {
+      return signedIn()
+        && exists(docPath('campaigns', campaignId))
+        && get(docPath('campaigns', campaignId)).data.organizerId == request.auth.uid;
+    }
+
+    // Donasi `donationId` berubah dari pending -> paid di batch yang sama,
+    // dan ditujukan ke target ini. Dipakai untuk menambah dana terkumpul.
+    function donationJustPaid(donationId, targetType, targetId) {
+      let before = get(docPath('donations', donationId)).data;
+      let after = getAfter(docPath('donations', donationId)).data;
+      return before.status == 'pending'
+        && after.status == 'paid'
+        && after.targetType == targetType
+        && after.targetId == targetId;
+    }
+
+    // ---------- users & profiles (Vincent) ----------
 
     // Data pribadi akun (NIK, email, nomor HP, pengaturan, saldo).
     // Hanya bisa dibaca dan diubah oleh pemilik akun.
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && request.resource.data.role in ['donor', 'orphanage']
-        && request.resource.data.walletBalance == 0;
+        && data().role in ['donor', 'orphanage']
+        && data().walletBalance == 0;
       allow update: if isOwner(uid)
-        && request.resource.data.role in ['donor', 'orphanage']
-        && !changedKeys().hasAny(['email', 'walletBalance', 'createdAt']);
+        && data().role in ['donor', 'orphanage']
+        && !changedKeys().hasAny(['email', 'createdAt'])
+        && (!changedKeys().hasAny(['walletBalance', 'lastWalletTxId'])
+            || walletChangeIsValid(uid));
       allow delete: if false;
+
+      // Saldo hanya boleh berubah kalau di batch yang sama dibuat
+      // dokumen wallet_transactions baru dengan nominal yang sama.
+      function walletChangeIsValid(uid) {
+        let txId = data().lastWalletTxId;
+        let tx = getAfter(docPath('wallet_transactions', txId)).data;
+        let delta = data().walletBalance - resource.data.get('walletBalance', 0);
+        return txId is string
+          && txId != resource.data.get('lastWalletTxId', '')
+          && !exists(docPath('wallet_transactions', txId))
+          && tx.userId == uid
+          && data().walletBalance >= 0
+          && ((tx.type == 'topup' && delta == tx.amount)
+              || (tx.type == 'donation' && delta == -tx.amount));
+      }
     }
 
     // Profil publik (nama, foto, role): dipakai chat, riwayat donatur, dll.
@@ -36,16 +102,193 @@ service cloud.firestore {
     match /profiles/{uid} {
       allow read: if signedIn();
       allow create, update: if isOwner(uid)
-        && request.resource.data.role in ['donor', 'orphanage'];
+        && data().role in ['donor', 'orphanage'];
       allow delete: if false;
     }
 
-    // SEMENTARA (masa development): koleksi lain bisa dibaca/ditulis
-    // oleh user yang sudah login. Tiap pemilik koleksi mengganti blok ini
-    // dengan aturan koleksinya sendiri paling lambat Fase 3 (18 Des).
-    match /{collection}/{docId=**} {
-      allow read, write: if signedIn()
-        && !(collection in ['users', 'profiles']);
+    // ---------- Donasi & pembayaran (Matthew) ----------
+
+    match /campaigns/{campaignId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && data().organizerId == request.auth.uid
+        && data().collected == 0
+        && data().donorCount == 0;
+      // Penyelenggara boleh mengubah isi kampanye, tapi bukan angka donasi.
+      allow update: if (organizesCampaign(campaignId)
+          && !changedKeys().hasAny(['organizerId', 'collected', 'donorCount', 'lastDonationId']))
+        // Siapa pun yang donasinya baru lunas boleh menambah angka donasi.
+        || (signedIn()
+          && onlyChanges(['collected', 'donorCount', 'lastDonationId'])
+          && donationJustPaid(data().lastDonationId, 'campaign', campaignId)
+          && data().collected - resource.data.collected
+             == getAfter(docPath('donations', data().lastDonationId)).data.amount
+          && data().donorCount == resource.data.donorCount + 1);
+      allow delete: if organizesCampaign(campaignId);
     }
+
+    // Catatan: donasi yang sudah lunas bisa dibaca semua user login
+    // (untuk riwayat donatur & doa). Untuk donasi anonim, tampilkan
+    // "Anonim" di UI dan jangan simpan nama di field `donorName`.
+    match /donations/{donationId} {
+      allow read: if signedIn()
+        && (resource.data.userId == request.auth.uid
+            || resource.data.status == 'paid');
+      allow create: if signedIn()
+        && data().userId == request.auth.uid
+        && data().status == 'pending'
+        && isPositiveInt(data().amount)
+        && data().targetType in ['campaign', 'need']
+        && data().targetId is string
+        && data().method in ['qris', 'wallet']
+        && data().isAnonymous is bool;
+      // Pemilik hanya boleh mengubah status pending -> paid / failed.
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && resource.data.status == 'pending'
+        && data().status in ['paid', 'failed']
+        && onlyChanges(['status', 'paidAt', 'paymentRef']);
+      allow delete: if false;
+    }
+
+    // Riwayat dompet: hanya bisa dibuat bersamaan dengan perubahan saldo
+    // di users/{uid} (lihat walletChangeIsValid), dan tidak bisa diubah.
+    match /wallet_transactions/{txId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && data().userId == request.auth.uid
+        && data().type in ['topup', 'donation']
+        && isPositiveInt(data().amount)
+        && getAfter(docPath('users', request.auth.uid)).data.lastWalletTxId == txId;
+      allow update, delete: if false;
+    }
+
+    // ---------- Panti asuhan & transparansi (Gilbert) ----------
+
+    // `verified` hanya diubah admin lewat Firebase Console.
+    match /orphanages/{orphanageId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && data().ownerUid == request.auth.uid
+        && data().verified == false;
+      allow update: if ownsOrphanage(orphanageId)
+        && !changedKeys().hasAny(['ownerUid', 'verified']);
+      allow delete: if false;
+    }
+
+    match /needs/{needId} {
+      allow read: if signedIn();
+      allow create: if ownsOrphanage(data().orphanageId)
+        && data().collectedQty == 0;
+      allow update: if (ownsOrphanage(resource.data.orphanageId)
+          && !changedKeys().hasAny(['orphanageId', 'collectedQty', 'lastDonationId']))
+        || (signedIn()
+          && onlyChanges(['collectedQty', 'lastDonationId'])
+          && donationJustPaid(data().lastDonationId, 'need', needId)
+          && data().collectedQty > resource.data.collectedQty);
+      allow delete: if ownsOrphanage(resource.data.orphanageId);
+    }
+
+    match /posts/{postId} {
+      allow read: if signedIn();
+      allow create: if ownsOrphanage(data().orphanageId);
+      allow update: if ownsOrphanage(resource.data.orphanageId)
+        && !changedKeys().hasAny(['orphanageId']);
+      allow delete: if ownsOrphanage(resource.data.orphanageId);
+    }
+
+    match /disbursements/{id} {
+      allow read: if signedIn();
+      allow create: if organizesCampaign(data().campaignId)
+        && isPositiveInt(data().amount);
+      allow update: if organizesCampaign(resource.data.campaignId)
+        && !changedKeys().hasAny(['campaignId']);
+      allow delete: if organizesCampaign(resource.data.campaignId);
+    }
+
+    match /activity_reports/{id} {
+      allow read: if signedIn();
+      allow create: if organizesCampaign(data().campaignId);
+      allow update: if organizesCampaign(resource.data.campaignId)
+        && !changedKeys().hasAny(['campaignId']);
+      allow delete: if organizesCampaign(resource.data.campaignId);
+    }
+
+    // ---------- Pesan & notifikasi (Bryan) ----------
+
+    match /chats/{chatId} {
+      function isMember() {
+        return signedIn() && request.auth.uid in resource.data.members;
+      }
+
+      // Grup komunitas bisa dilihat semua user login (untuk dicari & diikuti).
+      allow read: if isMember()
+        || (signedIn() && resource.data.type == 'community');
+      allow create: if signedIn()
+        && request.auth.uid in data().members
+        && data().type in ['direct', 'community']
+        && (data().type == 'community' || data().members.size() == 2);
+      allow update: if
+        // Anggota memperbarui lastMessage / lastAt.
+        (isMember()
+          && onlyChanges(['lastMessage', 'lastAt', 'lastSenderId']))
+        // Bergabung ke grup komunitas: hanya menambahkan diri sendiri.
+        || (signedIn()
+          && resource.data.type == 'community'
+          && onlyChanges(['members'])
+          && data().members.toSet()
+             .difference(resource.data.members.toSet()) == [request.auth.uid].toSet()
+          && resource.data.members.toSet()
+             .difference(data().members.toSet()).size() == 0)
+        // Keluar dari grup komunitas: hanya menghapus diri sendiri.
+        || (isMember()
+          && resource.data.type == 'community'
+          && onlyChanges(['members'])
+          && resource.data.members.toSet()
+             .difference(data().members.toSet()) == [request.auth.uid].toSet()
+          && data().members.toSet()
+             .difference(resource.data.members.toSet()).size() == 0);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        function isChatMember() {
+          return signedIn()
+            && request.auth.uid in get(docPath('chats', chatId)).data.members;
+        }
+
+        allow read: if isChatMember();
+        allow create: if isChatMember()
+          && data().senderId == request.auth.uid
+          && data().text is string
+          && data().text.size() > 0
+          && data().text.size() <= 2000;
+        // Tandai sudah dibaca: hanya menambahkan uid sendiri ke readBy.
+        allow update: if isChatMember()
+          && onlyChanges(['readBy'])
+          && data().readBy.toSet()
+             .difference(resource.data.get('readBy', []).toSet())
+             .hasOnly([request.auth.uid]);
+        allow delete: if signedIn() && resource.data.senderId == request.auth.uid;
+      }
+    }
+
+    // Notifikasi boleh dibuat oleh user login mana pun (misalnya Matthew
+    // membuat notifikasi saat donasi lunas, Gilbert saat dana dicairkan),
+    // tapi hanya penerimanya yang bisa membaca, menandai, dan menghapus.
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && data().userId is string
+        && data().title is string
+        && data().body is string
+        && data().read == false;
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && onlyChanges(['read']);
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Koleksi lain yang belum terdaftar di atas: ditolak.
+    // Tambahkan blok `match` baru di atas kalau butuh koleksi baru.
   }
 }
