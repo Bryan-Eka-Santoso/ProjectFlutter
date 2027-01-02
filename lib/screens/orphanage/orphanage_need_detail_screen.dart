@@ -1,113 +1,43 @@
 import 'package:flutter/material.dart';
-import '../../l10n/app_language.dart';
-import '../../data/dummy_data.dart';
-import '../../theme/app_theme.dart';
+import '../../data/dummy_data.dart' show OrphanageNeed;
+import '../../models/orphanage.dart';
+import '../../services/orphanage_service.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/orphanage_widgets.dart';
 
-/// Menggantikan KEBUTUHANPANTI.
 class OrphanageNeedDetailScreen extends StatelessWidget {
-  final OrphanageNeed need;
-
-  const OrphanageNeedDetailScreen({super.key, required this.need});
-
+  final OrphanageNeed? need;
+  final String? needId;
+  const OrphanageNeedDetailScreen({super.key,this.need,this.needId});
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(context.tr('Kebutuhan Panti', 'Orphanage Need'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Container(
-            height: 180,
-            decoration: BoxDecoration(
-              color: context.colors.softBlue,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.inventory_2_rounded,
-              size: 72,
-              color: AppTheme.deepBlue,
-            ),
-          ),
-          const SizedBox(height: 16),
-          VerifiedBadge(label: context.tr('${need.orphanageName} Terverifikasi', '${need.orphanageName} Verified')),
-          const SizedBox(height: 6),
-          Text(
-            '${need.title}\n${need.period}',
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Icon(
-                Icons.location_on_outlined,
-                size: 16,
-                color: context.colors.textSecondary,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                need.location,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: context.colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: need.progress,
-              minHeight: 8,
-              backgroundColor: context.colors.softBlue,
-              color: AppTheme.success,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                context.tr('Terkumpul ${need.collectedQty}${need.unit} dari ${need.targetQty}${need.unit}', 'Collected ${need.collectedQty}${need.unit} of ${need.targetQty}${need.unit}'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              Text(
-                context.tr('${need.daysLeft} Hari Lagi', '${need.daysLeft} Days Left'),
-                style: TextStyle(color: context.colors.textSecondary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.sell_outlined,
-                color: AppTheme.deepBlue,
-              ),
-              title: Text(context.tr('Estimasi Harga Satuan', 'Estimated Unit Price')),
-              trailing: Text(
-                '${DummyData.formatRupiah(need.pricePerUnit)}/${need.unit}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.deepBlue,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pushNamed(
-                context,
-                '/donation-checkout',
-                arguments: DummyData.campaigns[1],
-              );
-            },
-            child: Text(context.tr('Bantu Penuhi Kebutuhan', 'Help Fulfill This Need')),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Kebutuhan Panti')),
+    body:DataPanel<NeedRecord?>(stream:OrphanageService().watchNeed(needId ?? need!.id),builder:(n){
+      if(n==null) return const Center(child:Text('Kebutuhan tidak ditemukan di Firebase.'));
+      final active=n.deadline!=null && n.deadline!.isAfter(DateTime.now()) && n.collectedQty<n.targetQty;
+      return ListView(padding:const EdgeInsets.all(16),children:[
+        if(n.photoBase64.isNotEmpty) FirestorePhoto(n.photoBase64)
+        else if(n.mediaUrls.isNotEmpty) RemotePhoto(n.mediaUrls.first) else const SizedBox(height:150,
+          child:Icon(Icons.inventory_2_rounded,size:72)),
+        const SizedBox(height:12),
+        if(n.verified) VerifiedBadge(label:n.orphanageName) else Text(n.orphanageName),
+        Text(n.title,style:Theme.of(context).textTheme.headlineSmall),
+        Text(n.period), Text(n.location), const SizedBox(height:12),Text(n.description),
+        const SizedBox(height:16),LinearProgressIndicator(value:n.progress,minHeight:8),
+        const SizedBox(height:8),Text('Terkumpul ${n.collectedQty} dari ${n.targetQty} ${n.unit}'),
+        Text('Batas waktu: ${dateLabel(n.deadline)}'),
+        Card(child:ListTile(title:const Text('Harga per satuan'),trailing:Text('${rupiah(n.pricePerUnit)} / ${n.unit}'))),
+        OutlinedButton(onPressed:()=>Navigator.pushNamed(context,'/orphanage-profile',arguments:n.orphanageId),
+          child:const Text('Lihat profil panti')),
+        ElevatedButton(onPressed:active?(){
+          // Aktifkan hanya setelah route dan transaksi Matthew mendukung targetType need.
+          const ready=bool.fromEnvironment('NEED_CHECKOUT_READY',defaultValue:false);
+          if(!ready){
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text(
+              'Kebutuhan siap. Checkout menunggu integrasi pembayaran Matthew.')));
+            return;
+          }
+          Navigator.pushNamed(context,'/donation-checkout',arguments:NeedCheckoutTarget(n));
+        }:null,child:Text(active?'Bantu Penuhi Kebutuhan':'Kebutuhan selesai / kedaluwarsa')),
+      ]);
+    }));
 }

@@ -205,7 +205,6 @@ class _AccountScreenState extends State<AccountScreen> {
                   onTap: () => Navigator.pushNamed(
                     context,
                     '/fund-usage',
-                    arguments: DummyData.campaigns.first,
                   ),
                 ),
                 const Divider(height: 1),

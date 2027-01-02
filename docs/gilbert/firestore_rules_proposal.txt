@@ -1,0 +1,109 @@
+// PROPOSAL UNTUK VINCENT (jangan deploy sendiri).
+// Sisipkan di dalam match /databases/{database}/documents.
+// Hapus wildcard development allow read/write setelah semua anggota punya rules!
+// Jika wildcard tetap aktif, aturan spesifik berikut TIDAK membatasi akses karena allow bersifat OR.
+
+function gilbertPantiOwner(id) {
+  return request.auth != null &&
+    exists(/databases/$(database)/documents/orphanages/$(id)) &&
+    get(/databases/$(database)/documents/orphanages/$(id)).data.ownerUid == request.auth.uid;
+}
+// Revisi Spark: foto opsional Base64 di dokumen; dokumen lama tanpa field tetap valid.
+function gilbertPhotoOptional(data, field) {
+  return !data.keys().hasAny([field]) || (data[field] is string && data[field].size() <= 560000);
+}
+function gilbertOrganizer(id) {
+  let c = get(/databases/$(database)/documents/campaigns/$(id)).data;
+  return request.auth != null &&
+    (c.organizerId == request.auth.uid || gilbertPantiOwner(c.organizerId));
+}
+
+match /orphanages/{id} {
+  allow read: if request.auth != null;
+  allow create: if request.auth != null && id == request.auth.uid
+    && request.resource.data.ownerUid == request.auth.uid
+    && get(/databases/$(database)/documents/users/$(id)).data.role == 'orphanage'
+    && request.resource.data.verified == false
+    && request.resource.data.name is string && request.resource.data.address is string
+    && request.resource.data.lat is number && request.resource.data.lat >= -90 && request.resource.data.lat <= 90
+    && request.resource.data.lng is number && request.resource.data.lng >= -180 && request.resource.data.lng <= 180;
+  allow update: if gilbertPantiOwner(id)
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','address','description','photoUrl','lat','lng']);
+  allow delete: if false;
+}
+match /needs/{id} {
+  allow read: if request.auth != null;
+  allow create: if gilbertPantiOwner(request.resource.data.orphanageId)
+    && request.resource.data.collectedQty == 0
+    && request.resource.data.targetQty is int && request.resource.data.targetQty > 0
+    && request.resource.data.pricePerUnit is int && request.resource.data.pricePerUnit > 0
+    && request.resource.data.deadline is timestamp && request.resource.data.deadline > request.time
+    && gilbertPhotoOptional(request.resource.data, 'photoBase64');
+  // Progress donasi harus diupdate lewat backend tepercaya/kontrak transaksi Matthew.
+  // Jangan mengizinkan user umum mengubah collectedQty.
+  allow update, delete: if false;
+}
+match /posts/{id} {
+  allow read: if request.auth != null;
+  allow create: if gilbertPantiOwner(request.resource.data.orphanageId)
+    && request.resource.data.type == 'post'
+    && request.resource.data.description is string && request.resource.data.mediaUrls is list
+    && gilbertPhotoOptional(request.resource.data, 'photoBase64');
+  allow update, delete: if false;
+}
+match /disbursements/{id} {
+  allow read: if request.auth != null;
+  allow create: if gilbertOrganizer(request.resource.data.campaignId)
+    && request.resource.data.amount is int && request.resource.data.amount > 0
+    && request.resource.data.receiptBase64 is string && request.resource.data.receiptBase64.size() > 0
+    && request.resource.data.receiptBase64.size() <= 560000
+    && request.resource.data.date is timestamp && request.resource.data.date <= request.time;
+  allow update, delete: if false;
+}
+match /activity_reports/{id} {
+  allow read: if request.auth != null;
+  allow create: if gilbertOrganizer(request.resource.data.campaignId)
+    && request.resource.data.title is string && request.resource.data.description is string
+    && request.resource.data.photoUrls is list
+    && gilbertPhotoOptional(request.resource.data, 'photoBase64')
+    && request.resource.data.date is timestamp && request.resource.data.date <= request.time;
+  allow update, delete: if false;
+}
+
+// PENTING:
+// - Aturan di atas proposal awal, belum dites di Firebase Emulator dan belum mencakup fitur anggota lain.
+// - Verifikasi dilakukan admin melalui Console/Admin SDK, bukan client.
+// - Pencairan di sini hanya pencatatan demo, bukan transfer uang. Produksi perlu audit dan backend transaksi atomik.
+// - Matthew perlu menambahkan aturan/projection riwayat donatur publik yang tidak mengekspos userId/paymentRef.
+// - Jangan membuka seluruh dokumen donations hanya demi menampilkan doa publik.
+
+// DEV: field foto dapat dibaca bersama dokumen publik. Jangan simpan foto sensitif.
+// Jangan mengizinkan upload arbitrary data besar; batas ukuran Rules di atas belum diuji di Emulator.
+
+// Simulasi pribadi: gunakan rules berikut bersama rules final lainnya,
+// setelah wildcard development dihapus. Jangan deploy tanpa review Vincent.
+match /gilbert_transparency_demos/{uid} {
+  allow read: if request.auth != null && request.auth.uid == uid;
+  allow create: if request.auth != null && request.auth.uid == uid
+    && get(/databases/$(database)/documents/users/$(uid)).data.role == 'orphanage'
+    && request.resource.data.ownerUid == uid && request.resource.data.isDemo == true
+    && request.resource.data.collected == 500000 && request.resource.data.donorCount == 10;
+  allow update, delete: if false;
+  match /disbursements/{id} {
+    allow read: if request.auth != null && request.auth.uid == uid;
+    allow create: if request.auth != null && request.auth.uid == uid
+      && request.resource.data.isDemo == true && request.resource.data.campaignId == uid
+      && request.resource.data.amount is int && request.resource.data.amount > 0
+      && request.resource.data.amount <= 500000
+      && request.resource.data.receiptBase64 is string
+      && request.resource.data.receiptBase64.size() > 0 && request.resource.data.receiptBase64.size() <= 560000;
+    allow update, delete: if false;
+  }
+  match /activity_reports/{id} {
+    allow read: if request.auth != null && request.auth.uid == uid;
+    allow create: if request.auth != null && request.auth.uid == uid
+      && request.resource.data.isDemo == true && request.resource.data.campaignId == uid
+      && gilbertPhotoOptional(request.resource.data, 'photoBase64');
+    allow update, delete: if false;
+  }
+}
