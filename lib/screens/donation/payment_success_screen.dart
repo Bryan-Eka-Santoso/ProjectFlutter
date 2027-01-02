@@ -21,9 +21,11 @@ class PaymentSuccessScreen extends StatelessWidget {
         title: Text(context.tr('Status Pembayaran', 'Payment Status')),
         automaticallyImplyLeading: false,
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+          child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircleAvatar(
@@ -92,7 +94,7 @@ class PaymentSuccessScreen extends StatelessWidget {
               },
               child: Text(context.tr('Kembali ke Beranda', 'Back to Home')),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             OutlinedButton(
               onPressed: () => Navigator.pop(context),
               child: Text(context.tr('Donasi Lagi', 'Donate Again')),
@@ -100,6 +102,7 @@ class PaymentSuccessScreen extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }

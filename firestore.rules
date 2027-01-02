@@ -356,15 +356,165 @@ service cloud.firestore {
           && data().senderId == request.auth.uid
           && data().text is string
           && data().text.size() > 0
-          && data().text.size() <= 2000;
-        // Tandai sudah dibaca: hanya menambahkan uid sendiri ke readBy.
-        allow update: if isChatMember()
-          && onlyChanges(['readBy'])
-          && data().readBy.toSet()
-             .difference(resource.data.get('readBy', []).toSet())
-             .hasOnly([request.auth.uid]);
+          && data().text.size() <= 2000
+          && photoOk('photoBase64');
+        // Update pesan: tandai dibaca, edit pesan sendiri, reaksi emoji, atau pin pesan.
+        allow update: if isChatMember() && (
+          // Tandai sudah dibaca: hanya menambahkan uid sendiri ke readBy.
+          (onlyChanges(['readBy'])
+            && data().readBy.toSet()
+               .difference(resource.data.get('readBy', []).toSet())
+               .hasOnly([request.auth.uid]))
+          // Edit teks pesan sendiri.
+          || (resource.data.senderId == request.auth.uid
+            && onlyChanges(['text', 'editedAt'])
+            && data().text is string
+            && data().text.size() > 0
+            && data().text.size() <= 2000)
+          // Reaksi emoji.
+          || onlyChanges(['reactions'])
+          // Sematkan / lepas sematan pesan.
+          || onlyChanges(['pinned'])
+        );
         allow delete: if signedIn() && resource.data.senderId == request.auth.uid;
       }
+
+      // Indikator sedang mengetik (subkoleksi typing/{uid}).
+      match /typing/{uid} {
+        allow read: if signedIn()
+          && request.auth.uid in get(docPath('chats', chatId)).data.members;
+        allow create, update, delete: if isOwner(uid)
+          && request.auth.uid in get(docPath('chats', chatId)).data.members;
+      }
+    }
+
+    // ---------- Social Profile, Friends, Communities, Reminders (Bryan) ----------
+
+    match /user_social_profiles/{uid} {
+      allow read: if isOwner(uid)
+        || (signedIn() && resource.data.isPublic == true);
+      allow create, update: if isOwner(uid)
+        && (!data().keys().hasAny(['bio']) || (data().bio is string && data().bio.size() <= 300))
+        && (!data().keys().hasAny(['username']) || (data().username is string && data().username.size() <= 40));
+      allow delete: if false;
+    }
+
+    match /friendships/{friendshipId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.users;
+      allow create: if signedIn()
+        && data().users is list
+        && data().users.size() == 2
+        && request.auth.uid in data().users
+        && data().requesterId == request.auth.uid
+        && data().status == 'pending';
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.users
+        && resource.data.status == 'pending'
+        && resource.data.requesterId != request.auth.uid
+        && data().status == 'accepted'
+        && onlyChanges(['status', 'updatedAt']);
+      allow delete: if signedIn() && request.auth.uid in resource.data.users;
+    }
+
+    match /user_blocks/{blockId} {
+      allow read: if signedIn() && resource.data.blockerId == request.auth.uid;
+      allow create: if signedIn()
+        && data().blockerId == request.auth.uid
+        && data().blockedId is string
+        && data().blockedId != request.auth.uid;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.blockerId == request.auth.uid;
+    }
+
+    match /communities/{communityId} {
+      function memberPath(uid) {
+        return /databases/$(database)/documents/communities/$(communityId)/members/$(uid);
+      }
+      function isCommOwner() {
+        return signedIn()
+          && get(docPath('communities', communityId)).data.ownerUid == request.auth.uid;
+      }
+      function isCommAdmin() {
+        return signedIn()
+          && exists(memberPath(request.auth.uid))
+          && get(memberPath(request.auth.uid)).data.role in ['owner', 'admin'];
+      }
+
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && data().ownerUid == request.auth.uid
+        && data().memberCount == 1
+        && photoOk('avatarBase64');
+      allow update: if (signedIn() && resource.data.ownerUid == request.auth.uid)
+        || isCommAdmin()
+        || (signedIn()
+          && onlyChanges(['memberCount'])
+          && (data().memberCount == resource.data.memberCount + 1
+              || data().memberCount == resource.data.memberCount - 1));
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+
+      match /members/{uid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && (
+          (isOwner(uid) && data().role == 'member')
+          || (isOwner(uid)
+              && data().role == 'owner'
+              && getAfter(docPath('communities', communityId)).data.ownerUid == request.auth.uid)
+          || isCommAdmin()
+        );
+        allow update: if isCommOwner()
+          && data().role in ['admin', 'moderator', 'member'];
+        allow delete: if isOwner(uid) || isCommAdmin();
+      }
+
+      match /join_requests/{requestId} {
+        allow read: if signedIn()
+          && (resource.data.uid == request.auth.uid || isCommAdmin());
+        allow create: if signedIn()
+          && data().uid == request.auth.uid
+          && data().status == 'pending';
+        allow update: if isCommAdmin()
+          && data().status in ['approved', 'rejected'];
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+
+      match /announcements/{announcementId} {
+        allow read: if signedIn();
+        allow create, update, delete: if isCommAdmin();
+      }
+    }
+
+    match /community_reports/{reportId} {
+      allow read: if false;
+      allow create: if signedIn()
+        && data().reporterId == request.auth.uid
+        && data().status == 'open';
+      allow update, delete: if false;
+    }
+
+    match /user_notification_prefs/{uid} {
+      allow read, create, update: if isOwner(uid);
+      allow delete: if false;
+    }
+
+    match /donation_reminders/{reminderId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && data().userId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Derived gamification (read-only untuk client; ditulis lewat Console / Cloud Functions).
+    match /user_impact_stats/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+    match /user_achievements/{uid}/items/{achievementId} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+    match /xp_transactions/{eventId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow write: if false;
     }
 
     // Notifikasi boleh dibuat oleh user login mana pun (misalnya Matthew

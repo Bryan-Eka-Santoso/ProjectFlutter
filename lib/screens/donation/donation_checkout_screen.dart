@@ -33,9 +33,11 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Pembayaran Donasi', 'Donation Payment'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
           Card(
             child: ListTile(
               leading: CircleAvatar(
@@ -156,8 +158,10 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
               context.tr('Lanjut Pembayaran (${DummyData.formatRupiah(_selectedAmount)})', 'Continue to Payment (${DummyData.formatRupiah(_selectedAmount)})'),
             ),
           ),
+          const SizedBox(height: 12),
         ],
       ),
+    ),
     );
   }
 }

@@ -15,7 +15,7 @@ class DonationDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Informasi Donasi', 'Donation Info'))),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: const EdgeInsets.only(bottom: 28),
         children: [
           Container(
             height: 200,
@@ -38,7 +38,7 @@ class DonationDetailScreen extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -184,12 +184,20 @@ class DonationDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomSheet: SafeArea(
+      bottomNavigationBar: SafeArea(
+        top: false,
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
           decoration: BoxDecoration(
             color: context.colors.surface,
             border: Border(top: BorderSide(color: context.colors.border)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, -2),
+              ),
+            ],
           ),
           child: ElevatedButton(
             onPressed: () => Navigator.pushNamed(

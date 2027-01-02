@@ -1,0 +1,144 @@
+// PROPOSAL ADDITIVE FIRESTORE SECURITY RULES — BRYAN
+// Reviewer / Pemilik file: Vincent
+// Jangan replace seluruh `firestore.rules`; gabungkan blok di bawah secara additive
+// lalu jalankan `cd firestore-tests && npm test` sebelum deploy.
+
+// ---------- 1. Social Profile tambahan (tidak mengubah `users`) ----------
+match /user_social_profiles/{uid} {
+  allow read: if signedIn() && (isOwner(uid) || resource.data.isPublic == true);
+  allow create, update: if isOwner(uid)
+    && (!data().keys().hasAny(['bio']) || (data().bio is string && data().bio.size() <= 300))
+    && (!data().keys().hasAny(['username']) || (data().username is string && data().username.size() <= 40));
+  allow delete: if false;
+}
+
+// ---------- 2. Friends System ----------
+match /friendships/{friendshipId} {
+  allow read: if signedIn() && request.auth.uid in resource.data.users;
+  allow create: if signedIn()
+    && data().users is list
+    && data().users.size() == 2
+    && request.auth.uid in data().users
+    && data().requesterId == request.auth.uid
+    && data().status == 'pending';
+  // Hanya penerima yang boleh mengubah status pending -> accepted.
+  allow update: if signedIn()
+    && request.auth.uid in resource.data.users
+    && resource.data.status == 'pending'
+    && resource.data.requesterId != request.auth.uid
+    && data().status == 'accepted'
+    && onlyChanges(['status', 'updatedAt']);
+  allow delete: if signedIn() && request.auth.uid in resource.data.users;
+}
+
+match /user_blocks/{blockId} {
+  allow read: if signedIn() && resource.data.blockerId == request.auth.uid;
+  allow create: if signedIn()
+    && data().blockerId == request.auth.uid
+    && data().blockedId is string
+    && data().blockedId != request.auth.uid;
+  allow update: if false;
+  allow delete: if signedIn() && resource.data.blockerId == request.auth.uid;
+}
+
+// ---------- 3. Perluasan pesan chat (edit, reactions, pinned, typing, image) ----------
+// Pada match /chats/{chatId}/messages/{messageId}:
+//   - Tambahkan allow create validasi photoBase64 <= 560000 jika messageType == 'image'
+//   - Tambahkan allow update untuk:
+//       * Pemilik pesan mengedit text + editedAt
+//       * Anggota menambah/menghapus uid sendiri di reactions.<emoji>
+//       * Anggota toggle pinned (atau batasi moderator untuk komunitas)
+//   - Subkoleksi typing:
+match /chats/{chatId}/typing/{uid} {
+  allow read: if signedIn()
+    && request.auth.uid in get(docPath('chats', chatId)).data.members;
+  allow write, delete: if isOwner(uid)
+    && request.auth.uid in get(docPath('chats', chatId)).data.members;
+}
+
+// ---------- 4. Communities System ----------
+match /communities/{communityId} {
+  function commRole(uid) {
+    return exists(docPath('communities/' + communityId + '/members', uid))
+      ? get(docPath('communities/' + communityId + '/members', uid)).data.role
+      : '';
+  }
+  function isCommAdmin() {
+    return signedIn() && commRole(request.auth.uid) in ['owner', 'admin'];
+  }
+  function isCommOwner() {
+    return signedIn() && resource.data.ownerUid == request.auth.uid;
+  }
+
+  allow read: if signedIn();
+  allow create: if signedIn()
+    && data().ownerUid == request.auth.uid
+    && data().memberCount == 1;
+  allow update: if isCommOwner()
+    || isCommAdmin()
+    || (signedIn() && onlyChanges(['memberCount']));
+  allow delete: if isCommOwner();
+
+  match /members/{uid} {
+    allow read: if signedIn();
+    // Bergabung sendiri hanya boleh sebagai 'member' (kecuali pembuat komunitas sebagai 'owner').
+    allow create: if signedIn() && (
+      (isOwner(uid) && data().role == 'member')
+      || (isOwner(uid) && data().role == 'owner'
+          && getAfter(docPath('communities', communityId)).data.ownerUid == request.auth.uid)
+      || isCommAdmin()
+    );
+    // Hanya owner komunitas yang boleh mengubah role anggota.
+    allow update: if isCommOwner() && data().role in ['admin', 'moderator', 'member'];
+    allow delete: if isOwner(uid) || isCommAdmin();
+  }
+
+  match /join_requests/{requestId} {
+    allow read: if signedIn() && (resource.data.uid == request.auth.uid || isCommAdmin());
+    allow create: if signedIn()
+      && data().uid == request.auth.uid
+      && data().status == 'pending';
+    allow update: if isCommAdmin() && data().status in ['approved', 'rejected'];
+    allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+  }
+
+  match /announcements/{announcementId} {
+    allow read: if signedIn();
+    allow create, update, delete: if isCommAdmin();
+  }
+}
+
+match /community_reports/{reportId} {
+  allow read: if false; // hanya admin platform lewat Console / Cloud Functions
+  allow create: if signedIn()
+    && data().reporterId == request.auth.uid
+    && data().status == 'open';
+  allow update, delete: if false;
+}
+
+// ---------- 5. Notification Preferences & Donation Reminders ----------
+match /user_notification_prefs/{uid} {
+  allow read, create, update: if isOwner(uid);
+  allow delete: if false;
+}
+
+match /donation_reminders/{reminderId} {
+  allow read: if signedIn() && resource.data.userId == request.auth.uid;
+  allow create: if signedIn() && data().userId == request.auth.uid;
+  allow update, delete: if signedIn() && resource.data.userId == request.auth.uid;
+}
+
+// ---------- 6. Derived Gamification (Read-only untuk client) ----------
+// Disarankan ditulis hanya oleh trusted Cloud Functions saat upgrade ke Blaze.
+match /user_impact_stats/{uid} {
+  allow read: if isOwner(uid);
+  allow write: if false;
+}
+match /user_achievements/{uid}/items/{achievementId} {
+  allow read: if isOwner(uid);
+  allow write: if false;
+}
+match /xp_transactions/{eventId} {
+  allow read: if signedIn() && resource.data.userId == request.auth.uid;
+  allow write: if false;
+}

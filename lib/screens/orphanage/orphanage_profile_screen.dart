@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../features/bryan/shared/bryan_widgets.dart';
 import '../../models/orphanage.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/orphanage_service.dart';
@@ -77,19 +78,32 @@ class _OrphanageProfileScreenState extends State<OrphanageProfileScreen> {
           Text(p.verified?'Terverifikasi':'Belum terverifikasi'),
           const SizedBox(height:4),Text(p.address,textAlign:TextAlign.center),
           const SizedBox(height:8),Text(p.description,textAlign:TextAlign.center),
-          const SizedBox(height:10),
+          const SizedBox(height:14),
           OutlinedButton.icon(onPressed:()=>Navigator.pushNamed(context,'/nearby'),
             icon:const Icon(Icons.location_on_outlined),label:const Text('Lihat panti sekitar')),
-          if(owner) TextButton(onPressed:()=>_seed(p.id),child:const Text('Buat data DEMO')),
-          if(owner) ElevatedButton.icon(onPressed:()=>Navigator.pushNamed(context,'/create-post',arguments:p.id),
-            icon:const Icon(Icons.add),label:const Text('Tambah postingan / kebutuhan')),
+          if(!owner && uid!=null) ...[
+            const SizedBox(height:8),
+            ChatWithOrphanageButton(
+              ownerUid: p.ownerUid,
+              orphanageName: p.name,
+              label: 'Kirim Pesan',
+            ),
+          ],
+          if(owner) ...[
+            const SizedBox(height:8),
+            TextButton(onPressed:()=>_seed(p.id),child:const Text('Buat data DEMO')),
+            const SizedBox(height:8),
+            ElevatedButton.icon(onPressed:()=>Navigator.pushNamed(context,'/create-post',arguments:p.id),
+              icon:const Icon(Icons.add),label:const Text('Tambah postingan / kebutuhan')),
+          ],
+          const SizedBox(height:6),
         ]))),
         const SliverAppBar(pinned:true,automaticallyImplyLeading:false,toolbarHeight:0,
           bottom:TabBar(tabs:[Tab(text:'Postingan'),Tab(text:'Kebutuhan')]))
       ],body:TabBarView(children:[
         DataPanel<List<OrphanagePost>>(stream:_service.watchPosts(p.id),builder:(posts)=>posts.isEmpty
           ? const Center(child:Text('Belum ada postingan.'))
-          : ListView.builder(padding:const EdgeInsets.all(12),itemCount:posts.length,itemBuilder:(_,i){
+          : ListView.builder(padding:const EdgeInsets.fromLTRB(16,12,16,28),itemCount:posts.length,itemBuilder:(_,i){
             final post=posts[i];
             return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(p.name,style:const TextStyle(fontWeight:FontWeight.bold)),Text(dateLabel(post.createdAt)),
@@ -100,7 +114,7 @@ class _OrphanageProfileScreenState extends State<OrphanageProfileScreen> {
           })),
         DataPanel<List<NeedRecord>>(stream:_service.watchNeeds(orphanageId:p.id),builder:(needs)=>needs.isEmpty
           ? const Center(child:Text('Belum ada kebutuhan.'))
-          : ListView(padding:const EdgeInsets.all(12),children:needs.map((n)=>LiveNeedCard(need:n,
+          : ListView(padding:const EdgeInsets.fromLTRB(16,12,16,28),children:needs.map((n)=>LiveNeedCard(need:n,
               onTap:()=>Navigator.pushNamed(context,'/orphanage-need',arguments:n))).toList())),
       ]))));
   });

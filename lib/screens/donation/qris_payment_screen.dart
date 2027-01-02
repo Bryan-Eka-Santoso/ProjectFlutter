@@ -36,9 +36,11 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Pembayaran QRIS', 'QRIS Payment'))),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          children: [
           Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -116,8 +118,10 @@ class _QrisPaymentScreenState extends State<QrisPaymentScreen> {
                   )
                 : Text(context.tr('Cek Status Pembayaran', 'Check Payment Status')),
           ),
+          const SizedBox(height: 12),
         ],
       ),
+    ),
     );
   }
 }
